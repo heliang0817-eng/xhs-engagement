@@ -1,0 +1,94 @@
+# TappReading 小红书求助帖互动 Skill
+
+一个**工具无关、默认 dry-run** 的每日运营 SOP：筛选近 30 天牛津树阅读求助帖，生成口语化评论与合规配图，进入人工审发队列，输出每日总结。
+
+## 设计哲学
+
+AI 负责规模化，人负责事实、分寸与账号安全。小红书没有为本项目提供公开评论 API，因此默认不真实外发；不实现验证码绕过、设备伪装或矩阵账号风控规避。真实账号只保留人工确认后的手动发布路径。
+
+## 已实现
+
+- 近 30 天过滤、牛津树相关性、求助意图评分、广告 / 已解决排除、跨日去重
+- 每帖 3 种口吻；未验证产品卖点不进入评论；禁用词与虚构经历检查
+- 按痛点生成 SVG 信息卡，真实发布前人工检查并导出 PNG
+- dry-run / manual 两种适配器，BrowserAdapter 仅保留明确边界
+- 待确认队列、日报、淘汰原因、反馈回流入口
+- 多账号池 schema 与策略说明，不实装矩阵轮换
+
+## 快速开始
+
+只需 Python 3，无第三方依赖，不访问小红书，不需要账号。
+
+```bash
+git clone <your-private-repo-url>
+cd tappreading-xhs-engagement
+python3 scripts/run_daily.py --sample --date 2026-12-04
+```
+
+输出：
+
+- `out/2026-12-04-review.md`：待人工确认队列
+- `out/2026-12-04-report.md`：每日总结
+- `out/2026-12-04-drafts.json`：三种口吻、风险检查和配图路径
+- `out/cards/2026-12-04/*.svg`：自制信息卡
+
+第二次执行新增候选应为 0，证明 `state/seen_posts.json` 去重生效。仓库内的 `examples/` 保留了首轮演示结果。
+
+## 接入真实公开检索
+
+本仓库不伪造实时搜索。由具备浏览器能力的任意 AI 工具读取公开搜索结果，或人工导出，再规范化为以下 JSON：
+
+```json
+[{"id":"唯一ID", "title":"标题", "content":"正文", "published_at":"2026-12-01", "author":"脱敏作者", "url":"公开链接"}]
+```
+
+然后运行：
+
+```bash
+python3 scripts/run_daily.py --input data/exported_posts.json --date 2026-12-04
+```
+
+也支持样例的 `days_ago` 相对日期，便于重复演示。无法联网时走离线降级，不把样例冒充实时结果。
+
+## 每日调度
+
+**本机 cron**（每天 09:00，路径按实际替换）：
+
+```cron
+0 9 * * * cd /path/to/tappreading-xhs-engagement && /usr/bin/python3 scripts/run_daily.py --input data/exported_posts.json >> out/cron.log 2>&1
+```
+
+**GitHub Actions**：参考 `examples/github-actions-daily.yml`，仅运行合成样例并上传 dry-run 产物。真实公开检索需要另行接入合法数据来源与凭据管理。
+
+**任意 AI 工具定时任务**：加载 `SKILL.md`，执行能力探测、读取配置、运行流程、返回日报；无 Python 时按同一规则产出 JSON 和 Markdown。
+
+## 产品事实边界
+
+当前**没有填入已验证的 TappReading 功能、授权、价格或效果**。请按 `references/product-notes.md` 完成体验，再把简短事实写入 `config/product_points.json`，同时设置 `verified: true` 并附证据路径。否则脚本只生成「可以了解、是否适合再决定」的通用建议。
+
+现有评论用于演示生成结构，不等于最终发布文案；真实使用前必须结合具体原帖与已验证产品点人工精修。
+
+## 测试与验收
+
+```bash
+python3 -m unittest discover -s tests -v
+python3 scripts/run_daily.py --sample --date 2026-12-04
+python3 scripts/run_daily.py --sample --date 2026-12-04
+```
+
+验收重点：首次 6 条候选、18 条评论、6 张卡；第二次 0 新增；两次真实外发均为 0。运行产物被 `.gitignore` 排除，仓库只保留合成输入和 `examples/` 演示。
+
+## 真实账号发布
+
+默认 `daily_external_post_limit: 0`。如后续确需使用真实账号，先由账号所有者单独确认平台规则、广告合规、内容事实和发布频率，再逐条批准 `review_queue.py` 中的草稿并手动发布。`BrowserAdapter` 不会自动直发；出现验证码、风险提示、评论不可见或账号异常时立即停止。
+
+## 多账号思路
+
+抽象为账号池、策略层、审计日志：记录用途、健康度、每日上限、冷却期；策略层保证单帖单账号、轮换、最小间隔与失败隔离；每次人工批准和发布结果留痕。默认单账号 + 人审，因为多账号矩阵与自动化叠加会显著放大关联风控和软广风险。
+
+## 已知限制
+
+- 不包含真实小红书爬虫、登录态或自动评论实现。
+- 意图识别是透明规则，不是保证准确的分类模型；误筛需进入日报复核。
+- SVG 卡片是配图能力演示，发布前需人工导出 PNG 并检查平台规格。
+- 评论反馈由人工录入，不伪造点赞、回复、存活或转化数据。

@@ -1,0 +1,11 @@
+{
+  "dry_run": true,
+  "send_adapter": "dry_run",
+  "daily_review_limit": 8,
+  "daily_external_post_limit": 0,
+  "minimum_interval_minutes": 30,
+  "styles": ["resonance", "breakdown", "light_suggestion"],
+  "allow_personal_experience_claims": false,
+  "stop_on": ["captcha", "risk_warning", "comment_invisible", "account_abnormal"],
+  "banned_terms": ["保证", "包会", "提分", "逆袭", "百分百", "亲测有效", "加微信", "私信我", "最低价", "我家娃用", "两周从"]
+}

@@ -1,0 +1,64 @@
+import argparse
+from datetime import date
+from pathlib import Path
+
+from lib.state import load_json, save_json
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def render_queue(data):
+    lines = [
+        f"# 待人工确认队列｜{data.get('date', '')}",
+        "",
+        "> 默认 dry-run。本文件只是审稿队列，不代表已发布。逐条选择口吻、核实产品事实并决定是否保留。",
+        "",
+    ]
+    drafts = data.get("drafts", [])
+    if not drafts:
+        lines.append("今日没有新增候选。")
+    for index, item in enumerate(drafts, 1):
+        lines.extend([
+            f"## {index}. {item['post_title']}",
+            "",
+            f"- 草稿 ID：`{item['id']}`",
+            f"- 原帖：{item['post_url']}（演示样例，非真实链接）",
+            f"- 痛点：`{item['pain_point']}`；状态：`{item['status']}`",
+            f"- 配图：`{item['image_path']}`",
+            "",
+        ])
+        for variant_index, variant in enumerate(item["variants"]):
+            marker = "（默认候选）" if variant_index == item["selected_variant"] else ""
+            lines.append(f"{variant_index + 1}. **{variant['style']}**{marker}：{variant['text']}")
+            if variant["violations"]:
+                lines.append(f"   - 阻断：{', '.join(variant['violations'])}")
+        lines.extend([
+            "",
+            "- 人工检查：回应原帖 / 产品事实有证据 / 不像硬广 / 配图合规 / 本帖未重复评论",
+            "",
+        ])
+    return "\n".join(lines)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--input", required=True)
+    parser.add_argument("--output", required=True)
+    parser.add_argument("--approve", help="只批准一个明确指定的草稿 ID")
+    args = parser.parse_args()
+    path = ROOT / args.input
+    data = load_json(path, {})
+    if args.approve:
+        matches = [item for item in data.get("drafts", []) if item["id"] == args.approve]
+        if len(matches) != 1:
+            raise SystemExit("草稿 ID 不存在或不唯一")
+        if matches[0]["status"] == "blocked":
+            raise SystemExit("风险检查未通过，不能批准")
+        matches[0]["status"] = "approved"
+        save_json(path, data)
+    Path(ROOT / args.output).write_text(render_queue(data), encoding="utf-8")
+    print({"review_items": len(data.get("drafts", [])), "approved": sum(x["status"] == "approved" for x in data.get("drafts", []))})
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,24 @@
+name: daily-dry-run-demo
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 1 * * *"
+permissions:
+  contents: read
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Run synthetic dry-run only
+        run: python3 scripts/run_daily.py --sample
+      - name: Upload review and report
+        uses: actions/upload-artifact@v4
+        with:
+          name: dry-run-output-${{ github.run_id }}
+          path: out/

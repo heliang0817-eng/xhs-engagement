@@ -1,0 +1,90 @@
+---
+name: tappreading-xhs-engagement
+description: 小红书牛津树阅读求助帖的每日发现、筛选、TappReading 口语化评论草稿、合规配图、人工审发队列与每日总结 SOP。适用于需要运营奇奇学 TappReading 相关小红书互动、整理近 30 天牛津树阅读痛点、生成不像硬广的评论、演示 dry-run 自动化或设计多账号策略的场景。默认不真实外发；涉及真实账号发布前必须获得人工明确确认。
+agent_created: true
+---
+
+# TappReading 小红书求助帖互动 SOP
+
+## 目标与默认边界
+
+每天产出一个可审、可追踪、可复现的互动批次：候选帖、评论草稿、配图、风险检查、待确认队列和日报。
+
+**默认 `dry_run: true`：不登录、不外发、不绕过验证码或风控。** AI 负责规模化处理，人负责事实、分寸和最终发布。真实账号仅支持人工确认后的手动发布路径；自动直发不在默认交付范围内。
+
+## Step 0：能力探测与降级
+
+| 能力 | 探测方式 | 缺失时降级 |
+|---|---|---|
+| Python 3 | `python3 --version` | 由任意 AI 工具按同一规则生成 JSON 与 Markdown |
+| 联网 / 浏览器 | 能否打开小红书搜索结果并读取帖子 | 使用人工导出或样例 JSON，不伪造实时检索 |
+| 定时调度 | cron / GitHub Actions / 平台定时任务 | 人工每日执行一条命令 |
+| 图片导出 | SVG 转 PNG 工具 | 保留 SVG，发布前人工导出 |
+
+浏览器检索只读取公开页面，不自动登录、不绕过访问限制。将帖子规范化成 `data/sample_posts.json` 同构 JSON 后即可复用后续流程。
+
+## Step 1：检查配置与产品事实
+
+1. 阅读 `config/keywords.json`、`config/strategy.json`。
+2. 阅读 `references/product-notes.md`；只有 `config/product_points.json` 中 `verified: true` 的卖点才能进入评论。
+3. 没有已验证卖点时使用通用了解建议，不编造功能、效果、授权、价格或使用经历。
+4. 阅读 `references/brand-voice.md` 和 `references/xhs-risk-policy.md`。
+
+## Step 2：发现与筛选
+
+```bash
+python3 scripts/discover.py --input data/sample_posts.json --date 2026-12-04 --output out/discovered.json
+```
+
+规则：必须有牛津树相关词；发布时间在 30 天内；排除广告、转让、已解决和已处理帖；按求助强度打分；标注痛点与筛选理由。浏览器实时检索与离线样例使用同一输出 schema。
+
+## Step 3：生成评论草稿与配图
+
+```bash
+python3 scripts/draft.py --input out/discovered.json --output out/drafts.json
+```
+
+每帖给 3 种口吻供选择，不自动虚构「我家孩子亲测」等经历。每条草稿执行禁用词、夸大承诺、硬导流和未验证卖点检查。配图只使用产品授权素材或模板信息卡，不盗图、不使用他人儿童照片。
+
+## Step 4：人工审发队列
+
+```bash
+python3 scripts/review_queue.py --input out/drafts.json --output out/review.md
+```
+
+逐条检查：帖子是否仍是真实求助、评论是否回应原帖、产品点是否有证据、是否像广告、配图是否合规。人工选择口吻并记录 approve / reject；不批量自动批准。
+
+## Step 5：发送闸门
+
+- `DryRunAdapter`：只记录「未外发」，默认。
+- `ManualAdapter`：仅接收人工 approved 项，生成手动发布清单。
+- `BrowserAdapter`：占位，不实现自动直发；不得用于绕过验证码、频控或平台限制。
+- 遇到验证码、异常提示、评论不可见或账号风控信号：立即停止并记录。
+
+## Step 6：每日总结与反馈回流
+
+```bash
+python3 scripts/report.py --date 2026-12-04 --discovered out/discovered.json --drafts out/drafts.json --output out/report.md
+```
+
+日报包含发现数、入选数、淘汰原因、待审 / 已批准 / 真实外发数、评论与配图、异常及次日建议。评论存活、回复、点赞等反馈由人工补入 `state/feedback.json`，用于调整关键词和口吻；没有反馈时明确写「暂无」，不伪造增长数据。
+
+## 一键演示
+
+```bash
+python3 scripts/run_daily.py --sample --date 2026-12-04
+```
+
+第二次执行应因 `state/seen_posts.json` 去重而没有新增候选，证明幂等。演示数据全部为合成数据，不是小红书真实帖子。
+
+## 多账号策略（只设计，不实装）
+
+账号池字段包含用途、状态、每日上限、最近活跃与健康度；策略层负责单帖单账号、轮换、冷却、失败隔离。默认单账号 + 人审，因为矩阵账号与自动化组合会显著放大平台风险。不实现设备指纹伪装、批量注册或验证码绕过。
+
+## 完成验收
+
+- [ ] 同一套文件可被不同 AI 工具理解，无私有工具硬依赖
+- [ ] 离线样例一键跑通，第二次运行无重复候选
+- [ ] 评论无虚构体验、无未验证产品点、无夸大承诺或硬导流
+- [ ] 全程零真实外发，异常会停止并留下记录
+- [ ] 有待审队列、日报、状态文件和已知限制

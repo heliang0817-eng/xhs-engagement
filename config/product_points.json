@@ -1,0 +1,12 @@
+{
+  "product_name": "奇奇学 TappReading",
+  "verification_owner": "master",
+  "points": [
+    {
+      "id": "example-only",
+      "text": "示例卖点，必须体验核实后替换",
+      "verified": false,
+      "evidence": ""
+    }
+  ]
+}

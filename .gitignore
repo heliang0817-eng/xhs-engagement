@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.DS_Store
+.env
+config/accounts.json
+config/product_points.local.json
+state/*.json
+state/*.jsonl
+out/*
+assets/cards/
+!state/.gitkeep
+!out/.gitkeep

@@ -1,0 +1,14 @@
+[
+  {"id":"demo-001","title":"牛津树不跟读怎么办，求助","content":"孩子翻到这一级就不开口，我该怎么陪？","days_ago":3,"author":"合成样例A","url":"https://example.invalid/demo-001"},
+  {"id":"demo-002","title":"读牛津树发音总是不准","content":"求助，自己也不敢教，怕把发音带偏。","days_ago":7,"author":"合成样例B","url":"https://example.invalid/demo-002"},
+  {"id":"demo-003","title":"牛津树读不下去，怎么坚持","content":"开始还可以，最近很抗拒，刷不动了。","days_ago":15,"author":"合成样例C","url":"https://example.invalid/demo-003"},
+  {"id":"demo-004","title":"牛津树不跟读求助","content":"这是一条超过时间窗口的旧帖。","days_ago":40,"author":"合成样例D","url":"https://example.invalid/demo-004"},
+  {"id":"demo-005","title":"牛津树不跟读已解决","content":"谢谢大家，现在已经解决了。","days_ago":5,"author":"合成样例E","url":"https://example.invalid/demo-005"},
+  {"id":"demo-006","title":"牛津树团购求助","content":"课程顾问组织团购，加微信了解。","days_ago":2,"author":"合成样例F","url":"https://example.invalid/demo-006"},
+  {"id":"demo-007","title":"牛津树转让","content":"闲置书转让，不是阅读求助。","days_ago":10,"author":"合成样例G","url":"https://example.invalid/demo-007"},
+  {"id":"demo-008","title":"RAZ 不跟读怎么办","content":"孩子读另一套分级不开口。","days_ago":20,"author":"合成样例H","url":"https://example.invalid/demo-008"},
+  {"id":"demo-009","title":"牛津树这一本卡住了，求助","content":"反复几天都过不去，要不要继续往后刷？","days_ago":1,"author":"合成样例I","url":"https://example.invalid/demo-009"},
+  {"id":"demo-010","title":"牛津树怎么买","content":"只问版本和购买，没有阅读困难。","days_ago":4,"author":"合成样例J","url":"https://example.invalid/demo-010"},
+  {"id":"demo-011","title":"牛津树不开口，求助","content":"愿意听但不愿意读，不会读的时候容易急。","days_ago":12,"author":"合成样例K","url":"https://example.invalid/demo-011"},
+  {"id":"demo-012","title":"牛津树读不下去，求助","content":"刚好在窗口边界，想听听大家怎么安排节奏。","days_ago":30,"author":"合成样例L","url":"https://example.invalid/demo-012"}
+]

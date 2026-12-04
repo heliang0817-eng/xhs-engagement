@@ -1,0 +1,15 @@
+{
+  "mode": "single_account_manual_review",
+  "accounts": [
+    {
+      "id": "primary-example",
+      "purpose": "brand_support",
+      "enabled": false,
+      "daily_limit": 0,
+      "cooldown_days_after_risk": 7,
+      "health": "unknown",
+      "credential_ref": "never_store_credentials_here"
+    }
+  ],
+  "rotation_policy": "design_only_not_implemented"
+}

@@ -1,0 +1,12 @@
+{
+  "required_terms": ["牛津树", "Oxford Reading Tree", "ORT"],
+  "help_terms": ["求助", "怎么办", "不跟读", "不开口", "读不下去", "刷不动", "发音", "纠音", "抗拒", "坚持不下去", "不会读", "卡住"],
+  "exclude_terms": ["团购", "转让", "闲置", "卖书", "代理", "加微信", "课程顾问", "已解决", "谢谢大家"],
+  "window_days": 30,
+  "minimum_score": 2,
+  "pain_rules": {
+    "pronunciation": ["发音", "纠音", "读不准"],
+    "follow_reading": ["不跟读", "不开口", "不会读"],
+    "persistence": ["抗拒", "坚持不下去", "读不下去", "刷不动", "卡住"]
+  }
+}
