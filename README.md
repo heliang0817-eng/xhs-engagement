@@ -113,7 +113,7 @@ python3 scripts/run_daily.py --input data/exported_posts.json --date 2026-12-04
 
 ## 产品事实边界
 
-当前**没有填入已验证的 TappReading 功能、授权、价格或效果**。请按 `references/product-notes.md` 完成体验，再把简短事实写入 `config/product_points.json`，同时设置 `verified: true` 并附证据路径。否则脚本只生成「可以了解、是否适合再决定」的通用建议。
+`config/product_points.json` 已根据 TappReading 独立 App 的官方介绍与 Apple 评论 RSS 整理 7 个功能卖点和 1 个体验型卖点，包含适用场景、证据、可用句式和禁用表述。`verified: true` 表示来源已经核查，不等于已亲测或普遍有效；当前所有卖点均为 `enabled_for_generation: false`，等待下一步按痛点路由，因此现有脚本仍只生成「可以了解、是否适合再决定」的通用建议。字段与体验边界见 `references/product-notes.md`。
 
 现有评论用于演示生成结构，不等于最终发布文案；真实使用前必须结合具体原帖与已验证产品点人工精修。
 
@@ -143,7 +143,7 @@ python3 scripts/run_daily.py --sample --date 2026-12-04
 python3 scripts/run_daily.py --sample --date 2026-12-04
 ```
 
-验收重点：扩展样例 18 帖，规则与语义 fixture 两种模式均生成 8 条候选、24 条评论、8 张卡，第二次 0 新增，真实外发均为 0。语义 fixture 演示中过期与未来日期 2 帖在模型调用前跳过，灰色队列为 0；专门反例验证灰色样本不会进入候选。43 项测试覆盖作者缺失、ORT 边界、复发误判、重复 ID、跨作者精确去重、字段证据与年龄 / 级别一致性、规则语义冲突、版本重审、当天范围 force、跨日重审、稳定排序、模型异常回退和标签驱动评论。运行产物被 `.gitignore` 排除，仓库只保留合成输入和 `examples/` 演示。
+验收重点：扩展样例 18 帖，规则与语义 fixture 两种模式均生成 8 条候选、24 条评论、8 张卡，第二次 0 新增，真实外发均为 0。语义 fixture 演示中过期与未来日期 2 帖在模型调用前跳过，灰色队列为 0；专门反例验证灰色样本不会进入候选。47 项测试覆盖作者缺失、ORT 边界、复发误判、重复 ID、跨作者精确去重、字段证据与年龄 / 级别一致性、规则语义冲突、版本重审、当天范围 force、跨日重审、稳定排序、模型异常回退、标签驱动评论，以及产品卖点来源结构、评价归属和显式启用闸门。运行产物被 `.gitignore` 排除，仓库只保留合成输入和 `examples/` 演示。
 
 ## 账号配置与选账号发送
 

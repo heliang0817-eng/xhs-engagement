@@ -17,7 +17,9 @@ OPENERS = {
 
 def verified_point(product_config):
     for point in product_config.get("points", []):
-        if point.get("verified") is True and point.get("text") and point.get("evidence"):
+        if (point.get("verified") is True
+                and point.get("enabled_for_generation", True)
+                and point.get("text") and point.get("evidence")):
             return point["text"]
     return ""
 

@@ -27,8 +27,8 @@ agent_created: true
 ## Step 1：检查配置与产品事实
 
 1. 阅读 `config/keywords.json`、`config/strategy.json`。
-2. 阅读 `references/product-notes.md`；只有 `config/product_points.json` 中 `verified: true` 的卖点才能进入评论。
-3. 没有已验证卖点时使用通用了解建议，不编造功能、效果、授权、价格或使用经历。
+2. 阅读 `references/product-notes.md`；只有 `config/product_points.json` 中同时满足 `verified: true`、`enabled_for_generation: true` 且有证据的卖点才能进入评论。来源核查不等于亲测，评论趋势必须保留归属。
+3. 没有已启用卖点时使用通用了解建议，不编造功能、效果、授权、价格或使用经历。按痛点与具体情境选择卖点前，不得把首个卖点套用到所有帖子。
 4. 阅读 `references/brand-voice.md` 和 `references/xhs-risk-policy.md`。
 
 ## Step 2：发现与筛选

@@ -1,0 +1,52 @@
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from draft import verified_point
+from lib.state import load_json
+
+
+class ProductPointTest(unittest.TestCase):
+    def setUp(self):
+        self.config = load_json(ROOT / "config/product_points.json", {})
+        self.points = self.config["points"]
+
+    def test_eight_source_checked_points_are_not_enabled_yet(self):
+        self.assertEqual(len(self.points), 8)
+        self.assertEqual(len({point["id"] for point in self.points}), 8)
+        for point in self.points:
+            self.assertIs(point["verified"], True)
+            self.assertIs(point["enabled_for_generation"], False)
+            self.assertTrue(point["evidence"].startswith("https://"))
+            self.assertIn(point["source_type"], {
+                "official_and_reviews", "official_only", "reviews_only",
+            })
+
+    def test_each_point_has_routing_and_claim_boundaries(self):
+        for point in self.points:
+            self.assertTrue(point["target_situations"], point["id"])
+            self.assertTrue(point["pain_points"], point["id"])
+            self.assertTrue(point["allowed_claims"], point["id"])
+            self.assertTrue(point["forbidden_claims"], point["id"])
+            self.assertTrue(
+                point["official_claims"] or point["review_signals"]["examples"],
+                point["id"],
+            )
+
+    def test_review_only_claim_keeps_review_attribution(self):
+        point = next(item for item in self.points if item["source_type"] == "reviews_only")
+        self.assertIn("App Store 评价", point["text"])
+        self.assertFalse(point["official_claims"])
+        self.assertGreater(point["review_signals"]["mention_count"], 1)
+
+    def test_generation_requires_explicit_opt_in(self):
+        self.assertEqual(verified_point(self.config), "")
+        enabled = {"points": [dict(self.points[0], enabled_for_generation=True)]}
+        self.assertEqual(verified_point(enabled), self.points[0]["text"])
+
+
+if __name__ == "__main__":
+    unittest.main()

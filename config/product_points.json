@@ -1,12 +1,227 @@
 {
+  "schema_version": 1,
   "product_name": "奇奇学 TappReading",
-  "verification_owner": "master",
+  "app_store_id": "6758427684",
+  "verification_owner": "App Store 官方介绍与 Apple 评论 RSS 提供来源证据；master 负责最终审稿",
+  "sources": {
+    "official": {
+      "url": "https://apps.apple.com/cn/app/id6758427684",
+      "lookup_url": "https://itunes.apple.com/lookup?id=6758427684&country=cn",
+      "checked_at": "2026-12-04",
+      "app_version": "2.3.17",
+      "version_updated_at": "2026-11-27"
+    },
+    "reviews": {
+      "url": "https://itunes.apple.com/cn/rss/customerreviews/id=6758427684/sortby=mostrecent/json",
+      "checked_at": "2026-12-04",
+      "visible_written_reviews": 12,
+      "positive_reviews_4_to_5_stars": 10,
+      "average_rating": 4.6,
+      "rating_count": 20,
+      "limitation": "样本量小，评价趋势不能推断全体用户体验，也不能写成效果保证"
+    }
+  },
+  "generation_policy": {
+    "all_points_disabled_until_pain_point_routing": true,
+    "maximum_points_per_comment": 1,
+    "require_situation_match": true,
+    "review_sentiment_must_be_attributed": true,
+    "no_efficacy_guarantee": true,
+    "no_fabricated_personal_experience": true,
+    "fallback_when_no_point_matches": "也可以顺带了解下奇奇学 TappReading，先看看它的阅读方式是否适合你们家，再决定。"
+  },
   "points": [
     {
-      "id": "example-only",
-      "text": "示例卖点，必须体验核实后替换",
-      "verified": false,
-      "evidence": ""
+      "id": "complete-oxford-library",
+      "name": "牛津树内容完整，找书省心",
+      "text": "它收录了牛津树 12 大系列、近千本原版绘本，覆盖 Level 1 到 Level 11，找书和连续读会方便一些",
+      "verified": true,
+      "enabled_for_generation": false,
+      "source_type": "official_and_reviews",
+      "evidence": "https://itunes.apple.com/lookup?id=6758427684&country=cn#description",
+      "pain_points": ["general", "persistence"],
+      "target_situations": ["不知道买哪套", "版本太杂", "纸质书不好找", "希望连续进阶"],
+      "official_claims": [
+        "完整收录牛津阅读树 12 大系列、近千本原版绘本，覆盖 Level 1 至 Level 11",
+        "内容覆盖自然拼读、解码阅读和拓展阅读"
+      ],
+      "review_signals": {
+        "summary": "部分正面评论提到资源丰富、分类清晰和便于拓展阅读",
+        "mention_count": 3,
+        "examples": [
+          {"review_id": "14129948984", "rating": 5, "quote": "绘本资源很丰富，用来拓展阅读很合适"},
+          {"review_id": "14453548307", "rating": 5, "quote": "分级分类有条理"}
+        ]
+      },
+      "allowed_claims": ["说明官方收录范围", "强调数字内容集中、找书方便"],
+      "forbidden_claims": ["市面上绝对最全", "适合所有年龄和级别", "拥有实体书一定更划算"]
+    },
+    {
+      "id": "ai-level-and-recommendation",
+      "name": "先定级再推荐，减少选书试错",
+      "text": "它有 AI 定级测试，也会根据能力和阅读偏好推荐书，每天首页推 5 本，选书上能少费点劲",
+      "verified": true,
+      "enabled_for_generation": false,
+      "source_type": "official_and_reviews",
+      "evidence": "https://itunes.apple.com/lookup?id=6758427684&country=cn#description",
+      "pain_points": ["general", "persistence"],
+      "target_situations": ["不知道从何开始", "级别不合适", "不知道每天读什么", "刷不动"],
+      "official_claims": [
+        "一次简短测评匹配阅读起点并生成学习计划",
+        "根据阅读偏好和能力特征生成阅读路线，每日精选 5 本绘本推送到首页"
+      ],
+      "review_signals": {
+        "summary": "一条正面评论认可测试和阶段目标，但不足以证明定级普遍准确",
+        "mention_count": 1,
+        "examples": [
+          {"review_id": "14306273263", "rating": 5, "quote": "有英语水平测试，而且测试内容相对合理，其次，对于每级，还分了阶段，阶段目标也很清晰"}
+        ]
+      },
+      "allowed_claims": ["减少选书试错", "帮助寻找阅读起点", "提供每日选书参考"],
+      "forbidden_claims": ["测得绝对准", "精准匹配每个孩子", "保证解决刷不动"]
+    },
+    {
+      "id": "reading-learning-loop",
+      "name": "每本都有完整学习闭环",
+      "text": "它每本不只是读，后面还有练习、理解测验和互动讨论，读完以后能多检查一下理解情况",
+      "verified": true,
+      "enabled_for_generation": false,
+      "source_type": "official_and_reviews",
+      "evidence": "https://itunes.apple.com/lookup?id=6758427684&country=cn#description",
+      "pain_points": ["general", "follow_reading"],
+      "target_situations": ["读完就忘", "只翻书不理解", "不知道孩子读没读懂", "缺少读后输出"],
+      "official_claims": [
+        "每本书配备阅读、练习、理解测验、互动讨论的完整学习链路"
+      ],
+      "review_signals": {
+        "summary": "部分正面评论提到孩子能自己答题并理解句子和答案",
+        "mention_count": 2,
+        "examples": [
+          {"review_id": "14173865565", "rating": 5, "quote": "小孩自己能答题，能自己看得懂句子和答案了"},
+          {"review_id": "14173544519", "rating": 5, "quote": "操作简单，小孩可以自主学习"}
+        ]
+      },
+      "allowed_claims": ["提供理解检查", "增加读后练习和讨论", "帮助家长观察理解情况"],
+      "forbidden_claims": ["读完一本就扎实掌握一本", "保证理解", "替代家长或老师"]
+    },
+    {
+      "id": "narration-translation-follow-reading",
+      "name": "精讲、翻译和跟读降低陪读门槛",
+      "text": "它有全英精讲，听不懂的地方现在能参考中文翻译，也有跟读练习，家长陪读时能多一个抓手",
+      "verified": true,
+      "enabled_for_generation": false,
+      "source_type": "official_and_reviews",
+      "evidence": "https://itunes.apple.com/lookup?id=6758427684&country=cn#releaseNotes",
+      "pain_points": ["follow_reading", "pronunciation", "general"],
+      "target_situations": ["家长不会教", "孩子听不懂", "不开口", "不敢跟读", "家长担心自身发音"],
+      "official_claims": [
+        "版本 2.3.17 的讲解新增中文翻译，可配合章老师全英精讲使用",
+        "版本 2.3.17 优化了跟读流程"
+      ],
+      "review_signals": {
+        "summary": "多条正面评论提到讲解详细、发音清晰或对英语不好的家长友好；发音质量属于个体评价",
+        "mention_count": 4,
+        "examples": [
+          {"review_id": "14129948984", "rating": 5, "quote": "英文讲解很适合用来磨耳朵！讲解非常详细"},
+          {"review_id": "14170297909", "rating": 5, "quote": "对于英语不太好的父母来说很友好"}
+        ]
+      },
+      "allowed_claims": ["提供全英精讲和中文翻译", "提供跟读练习", "降低家长陪读门槛"],
+      "forbidden_claims": ["AI 精准纠音", "保证发音标准", "保证孩子开口", "替代家长或老师"]
+    },
+    {
+      "id": "game-based-vocabulary-review",
+      "name": "用游戏做读后复习",
+      "text": "它读完以后不是单独甩一张单词表，而是用游戏复习记忆、发音、拼写和音素，形式会轻一些",
+      "verified": true,
+      "enabled_for_generation": false,
+      "source_type": "official_and_reviews",
+      "evidence": "https://itunes.apple.com/lookup?id=6758427684&country=cn#description",
+      "pain_points": ["persistence", "pronunciation", "general"],
+      "target_situations": ["生词记不住", "复习抗拒", "读完就忘", "不愿意单独背单词"],
+      "official_claims": [
+        "四款词汇游戏覆盖记忆、发音、拼写、音素四个维度",
+        "官方介绍包含循环复现机制"
+      ],
+      "review_signals": {
+        "summary": "两条正面评论具体提到读后游戏和生词复现，属于个体使用体验",
+        "mention_count": 2,
+        "examples": [
+          {"review_id": "14448764805", "rating": 5, "quote": "词库全抓自刚看的绘本，生词过几天自动出来"},
+          {"review_id": "14394074243", "rating": 5, "quote": "游戏互动环节成功吸引了娃的注意力"}
+        ]
+      },
+      "allowed_claims": ["说明四个游戏维度", "用游戏降低复习形式压力", "引用评价时明确是个体体验"],
+      "forbidden_claims": ["词汇量倍增", "保证记住", "彻底解决遗忘", "所有孩子都喜欢"]
+    },
+    {
+      "id": "reading-motivation-system",
+      "name": "激励系统增加正向反馈",
+      "text": "除了阅读和练习，它还有宝石、贴纸和树屋收集，算是在催孩子读之外多一种正向反馈",
+      "verified": true,
+      "enabled_for_generation": false,
+      "source_type": "official_and_reviews",
+      "evidence": "https://itunes.apple.com/lookup?id=6758427684&country=cn#description",
+      "pain_points": ["persistence"],
+      "target_situations": ["三分钟热度", "坚持不下去", "每天靠催", "阅读抗拒"],
+      "official_claims": [
+        "完成阅读和任务可赚取经验宝石、开宝箱、集贴纸和装饰树屋"
+      ],
+      "review_signals": {
+        "summary": "两条正面评论提到游戏、收集和主动学习意愿，不构成长期坚持效果证明",
+        "mention_count": 2,
+        "examples": [
+          {"review_id": "14394074243", "rating": 5, "quote": "收集部分的内容也很有趣，儿子每天到了时间就嚷嚷着要学习"},
+          {"review_id": "14448764805", "rating": 5, "quote": "每次做完阅读就盼着玩游戏"}
+        ]
+      },
+      "allowed_claims": ["多一种正向反馈", "提供游戏化激励", "作为坚持阅读的辅助方式"],
+      "forbidden_claims": ["让坚持变成上瘾", "保证形成习惯", "解决所有抗拒"]
+    },
+    {
+      "id": "learning-progress-reports",
+      "name": "学情周报呈现进度和卡点",
+      "text": "它的周报会汇总阅读量、词汇和打卡情况，也有陪读建议，家长不用只靠感觉判断读得怎么样",
+      "verified": true,
+      "enabled_for_generation": false,
+      "source_type": "official_only",
+      "evidence": "https://itunes.apple.com/lookup?id=6758427684&country=cn#description",
+      "pain_points": ["general", "persistence"],
+      "target_situations": ["家长没空盯", "不知道读得怎样", "无法调整陪读方式", "看不到词汇掌握情况"],
+      "official_claims": [
+        "学情面板展示累计阅读量、词汇量和打卡天数",
+        "每周学情周报提供学习足迹、知识主题分析和陪读建议",
+        "每日成长轨迹可查看阅读详情与游戏表现"
+      ],
+      "review_signals": {
+        "summary": "当前 Apple 评论样本未形成交叉验证，只使用官方功能描述",
+        "mention_count": 0,
+        "examples": []
+      },
+      "allowed_claims": ["说明周报和每日记录包含什么", "帮助家长观察进度"],
+      "forbidden_claims": ["不用陪读", "一分钟解决家长焦虑", "准确诊断所有学习问题"]
+    },
+    {
+      "id": "clean-reading-experience",
+      "name": "界面简洁，阅读干扰较少",
+      "text": "不少 App Store 评价提到它的界面比较简洁、动画干扰少，孩子自己操作也相对容易",
+      "verified": true,
+      "enabled_for_generation": false,
+      "source_type": "reviews_only",
+      "evidence": "https://itunes.apple.com/cn/rss/customerreviews/id=6758427684/sortby=mostrecent/json",
+      "pain_points": ["persistence", "general"],
+      "target_situations": ["容易被动画吸引", "家长担心干扰", "希望孩子自己操作", "偏好接近纸书的阅读体验"],
+      "official_claims": [],
+      "review_signals": {
+        "summary": "约 5 条正面评论提到简洁、干净或少动画，约 3 条提到孩子容易自己操作；只能作为评价趋势",
+        "mention_count": 5,
+        "examples": [
+          {"review_id": "14306273263", "rating": 5, "quote": "没有太多动画，就是类似纸张书一样的阅读，比较纯粹"},
+          {"review_id": "14052152157", "rating": 5, "quote": "界面简洁干净，孩子自己操作也没压力"}
+        ]
+      },
+      "allowed_claims": ["必须写成不少评价提到", "描述界面简洁的个体感受", "作为体验时的一点参考"],
+      "forbidden_claims": ["官方承诺无干扰", "绝不分散注意力", "所有孩子都能自主阅读", "最简洁的阅读 App"]
     }
   ]
 }
