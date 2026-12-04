@@ -26,6 +26,7 @@ def render_queue(data):
             f"- 优先级：`{item.get('priority_score')}` / `{item.get('priority_band')}`；痛点：`{', '.join(item.get('pain_points', [item['pain_point']]))}`；状态：`{item['status']}`",
             f"- 语义标签：意图 `{item.get('intent')}`；状态 `{item.get('resolution_status')}`；来源 `{item.get('analysis_source')}`；复核标记 `{', '.join(item.get('review_flags', [])) or '无'}`",
             f"- 判断依据：{item.get('analysis_basis', {}).get('reason', '')}；原文证据：{' / '.join(item.get('analysis_basis', {}).get('evidence', [])) or '规则模式无逐字证据'}",
+            f"- 字段证据：{item.get('analysis_basis', {}).get('field_evidence', {}) or '规则模式无字段证据'}",
             f"- 评分版本：`{item.get('scoring_version', 'unknown')}`；评分依据：{'；'.join(item.get('priority_reasons', []))}",
             f"- 数据质量提醒：{', '.join(item.get('normalization_warnings', [])) or '无'}",
             f"- 配图：`{item['image_path']}`",
@@ -39,6 +40,21 @@ def render_queue(data):
         lines.extend([
             "",
             "- 人工检查：回应原帖 / 产品事实有证据 / 不像硬广 / 配图合规 / 本帖未重复评论",
+            "",
+        ])
+    review_items = data.get("review_queue", [])
+    lines.extend(["", "## 筛选复核队列（未生成评论）", ""])
+    if not review_items:
+        lines.append("无灰色样本。")
+    for item in review_items:
+        semantic = item.get("semantic_analysis") or {}
+        lines.extend([
+            f"### {item.get('title') or item.get('id')}",
+            f"- 帖子 ID：`{item.get('id')}`；原因：`{item.get('reason')}`",
+            f"- 说明：{item.get('detail', '')}",
+            f"- 复核标记：{', '.join(item.get('review_flags', [])) or '无'}",
+            f"- 语义理由：{semantic.get('reason', '无')}",
+            "- 处理要求：人工核对原文与字段证据后再决定入选或排除；当前没有生成评论，也没有形成永久排除。",
             "",
         ])
     return "\n".join(lines)

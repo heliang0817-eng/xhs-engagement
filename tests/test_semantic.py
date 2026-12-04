@@ -30,10 +30,21 @@ class SemanticTest(unittest.TestCase):
             "intent": "reading_help",
             "status": "open",
             "pain_points": ["persistence"],
+            "primary_pain_point": "persistence",
             "child_age": None,
             "book_level": None,
+            "context_specificity": "specific",
+            "reading_scene": "parent_child_reading",
             "confidence": "high",
             "evidence": ["每天阅读都像拉扯"],
+            "field_evidence": {
+                "is_oxford_related": "牛津树",
+                "intent": "有同款吗",
+                "status": "每天阅读都像拉扯",
+                "pain_points.persistence": "每天阅读都像拉扯",
+                "context_specificity": "每天阅读都像拉扯",
+                "reading_scene": "每天阅读都像拉扯",
+            },
             "reason": "表达阅读抗拒并寻找相似经验",
         }
         value.update(changes)
@@ -51,22 +62,38 @@ class SemanticTest(unittest.TestCase):
 
     def test_semantic_resolved_and_purchase_are_not_help(self):
         resolved = dict(self.base, id="resolved", content="已解决，谢谢大家，又买了一套。")
-        resolved_semantic = validate_result(self.semantic(intent="sharing", status="resolved", evidence=["已解决"]), resolved)
+        resolved_semantic = validate_result(self.semantic(
+            intent="sharing", status="resolved", evidence=["已解决"],
+            pain_points=["general"], primary_pain_point="general",
+            field_evidence={
+                "is_oxford_related": "牛津树", "intent": "谢谢大家", "status": "已解决",
+                "context_specificity": "已解决", "reading_scene": "牛津树",
+            },
+        ), resolved)
         selected, rejected = discover([resolved], self.config, set(), self.run_date, semantic_by_id={"resolved": resolved_semantic})
         self.assertEqual(selected, [])
         self.assertEqual(rejected[0]["reason"], "excluded_resolved")
         purchase = dict(self.base, id="purchase", title="牛津树怎么买", content="只问版本和购买，没有阅读困难。")
-        purchase_semantic = validate_result(self.semantic(intent="purchase", status="uncertain", evidence=["只问版本和购买"], pain_points=["general"]), purchase)
+        purchase_semantic = validate_result(self.semantic(
+            intent="purchase", status="uncertain", evidence=["只问版本和购买"],
+            pain_points=["general"], primary_pain_point="general",
+            field_evidence={
+                "is_oxford_related": "牛津树", "intent": "只问版本和购买", "status": "没有阅读困难",
+                "context_specificity": "只问版本和购买", "reading_scene": "怎么买",
+            },
+        ), purchase)
         selected, rejected = discover([purchase], self.config, set(), self.run_date, semantic_by_id={"purchase": purchase_semantic})
         self.assertEqual(selected, [])
         self.assertEqual(rejected[0]["reason"], "weak_help_intent")
 
-    def test_low_confidence_is_reviewed_not_auto_rejected(self):
+    def test_low_confidence_is_quarantined_without_comment_draft(self):
         semantic = validate_result(self.semantic(is_oxford_related=False, intent="uncertain", status="uncertain", confidence="low", evidence=[]), self.base)
-        selected, _ = discover([self.base], self.config, set(), self.run_date, semantic_by_id={"semantic": semantic})
-        self.assertEqual(selected[0]["analysis_source"], "semantic_needs_review")
-        self.assertIn("semantic_uncertain", selected[0]["review_flags"])
-        self.assertIn("semantic_evidence_missing", selected[0]["review_flags"])
+        selected, rejected = discover([self.base], self.config, set(), self.run_date, semantic_by_id={"semantic": semantic})
+        self.assertEqual(selected, [])
+        self.assertEqual(rejected[0]["disposition"], "manual_review")
+        self.assertEqual(rejected[0]["reason"], "semantic_needs_review")
+        self.assertIn("semantic_uncertain", rejected[0]["review_flags"])
+        self.assertIn("semantic_evidence_missing", rejected[0]["review_flags"])
 
     def test_non_verbatim_evidence_forces_review(self):
         semantic = validate_result(self.semantic(evidence=["模型编造的经历"]), self.base)

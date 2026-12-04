@@ -98,6 +98,7 @@ def make_drafts(discovered, strategy, product_config, card_dir, run_date):
             "analysis_basis": {
                 "reason": (post.get("semantic_analysis") or {}).get("reason", "规则标签"),
                 "evidence": post.get("semantic_evidence", []),
+                "field_evidence": post.get("semantic_field_evidence", {}),
                 "confidence": (post.get("semantic_analysis") or {}).get("confidence"),
                 "child_age": post.get("child_age"),
                 "book_level": post.get("book_level"),

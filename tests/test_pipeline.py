@@ -149,8 +149,8 @@ class PipelineTest(unittest.TestCase):
 
     def test_relative_date_and_deterministic_tie_break(self):
         base = {"title": "牛津树不跟读怎么办", "content": "求助，不开口", "published_at": "昨天"}
-        first, _ = discover([dict(base, id="b"), dict(base, id="a")], self.keywords, set(), self.run_date)
-        second, _ = discover([dict(base, id="a"), dict(base, id="b")], self.keywords, set(), self.run_date)
+        first, _ = discover([dict(base, id="b", content="求助，不开口，内容B"), dict(base, id="a", content="求助，不开口，内容A")], self.keywords, set(), self.run_date)
+        second, _ = discover([dict(base, id="a", content="求助，不开口，内容A"), dict(base, id="b", content="求助，不开口，内容B")], self.keywords, set(), self.run_date)
         self.assertEqual([x["id"] for x in first], [x["id"] for x in second])
         self.assertTrue(all(x["published_at"] == "2026-12-03" for x in first))
 

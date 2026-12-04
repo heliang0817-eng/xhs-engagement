@@ -1,6 +1,8 @@
 {
   "note": "合成 fixture 演示，不是真实模型调用或真实小红书数据",
-  "prompt_version": "semantic-v1",
+  "prompt_version": "semantic-v2",
+  "skipped_before_semantic": 2,
+  "review_queue_count": 0,
   "labels": [
     {
       "post_id": "demo-014",
@@ -9,13 +11,25 @@
       "pain_points": [
         "follow_reading"
       ],
+      "primary_pain_point": "follow_reading",
       "child_age": 5,
       "book_level": 2,
+      "context_specificity": "specific",
+      "reading_scene": "english_reading",
       "analysis_source": "semantic",
-      "review_flags": [],
       "evidence": [
         "孩子 5 岁，Level 2 每页都不开口"
       ],
+      "field_evidence": {
+        "is_oxford_related": "牛津树",
+        "intent": "求助",
+        "status": "不开口",
+        "child_age": "孩子 5 岁",
+        "book_level": "Level 2",
+        "pain_points.follow_reading": "不跟读",
+        "context_specificity": "每页都不开口",
+        "reading_scene": "英语启蒙"
+      },
       "reason": "五岁孩子在 Level 2 出现明确不开口问题"
     },
     {
@@ -25,30 +39,50 @@
       "pain_points": [
         "persistence"
       ],
+      "primary_pain_point": "persistence",
       "child_age": null,
       "book_level": null,
+      "context_specificity": "specific",
+      "reading_scene": "graded_reading",
       "analysis_source": "semantic",
-      "review_flags": [],
       "evidence": [
         "反复几天都过不去"
       ],
+      "field_evidence": {
+        "is_oxford_related": "牛津树",
+        "intent": "求助",
+        "status": "反复几天都过不去",
+        "pain_points.persistence": "卡住了",
+        "context_specificity": "反复几天都过不去",
+        "reading_scene": "这一本"
+      },
       "reason": "当前在同一本阅读内容上受阻"
     },
     {
-      "post_id": "demo-001",
+      "post_id": "demo-013",
       "intent": "reading_help",
       "status": "open",
       "pain_points": [
         "follow_reading"
       ],
+      "primary_pain_point": "follow_reading",
       "child_age": null,
       "book_level": null,
+      "context_specificity": "specific",
+      "reading_scene": "graded_reading",
       "analysis_source": "semantic",
-      "review_flags": [],
       "evidence": [
-        "孩子翻到这一级就不开口"
+        "孩子不愿意开口"
       ],
-      "reason": "家长正在询问孩子不开口的陪读办法"
+      "field_evidence": {
+        "is_oxford_related": "牛津树",
+        "intent": "怎么求助",
+        "status": "不愿意开口",
+        "pain_points.follow_reading": "不跟读",
+        "context_specificity": "还是同一本",
+        "reading_scene": "牛津树"
+      },
+      "reason": "同一作者的相似阅读求助"
     },
     {
       "post_id": "demo-017",
@@ -57,14 +91,76 @@
       "pain_points": [
         "follow_reading"
       ],
+      "primary_pain_point": "follow_reading",
       "child_age": null,
       "book_level": null,
+      "context_specificity": "specific",
+      "reading_scene": "graded_reading",
       "analysis_source": "semantic",
-      "review_flags": [],
       "evidence": [
         "最近又不跟读了"
       ],
+      "field_evidence": {
+        "is_oxford_related": "牛津树",
+        "intent": "怎么办",
+        "status": "之前已解决，现在又反复",
+        "pain_points.follow_reading": "不跟读",
+        "context_specificity": "最近又不跟读了",
+        "reading_scene": "牛津树"
+      },
       "reason": "之前改善过，目前又出现不跟读"
+    },
+    {
+      "post_id": "demo-002",
+      "intent": "reading_help",
+      "status": "open",
+      "pain_points": [
+        "pronunciation"
+      ],
+      "primary_pain_point": "pronunciation",
+      "child_age": null,
+      "book_level": null,
+      "context_specificity": "specific",
+      "reading_scene": "parent_child_reading",
+      "analysis_source": "semantic",
+      "evidence": [
+        "怕把发音带偏"
+      ],
+      "field_evidence": {
+        "is_oxford_related": "牛津树",
+        "intent": "求助",
+        "status": "求助",
+        "pain_points.pronunciation": "发音",
+        "context_specificity": "怕把发音带偏",
+        "reading_scene": "自己也不敢教"
+      },
+      "reason": "家长担心自身发音影响孩子"
+    },
+    {
+      "post_id": "demo-011",
+      "intent": "reading_help",
+      "status": "open",
+      "pain_points": [
+        "follow_reading"
+      ],
+      "primary_pain_point": "follow_reading",
+      "child_age": null,
+      "book_level": null,
+      "context_specificity": "specific",
+      "reading_scene": "graded_reading",
+      "analysis_source": "semantic",
+      "evidence": [
+        "愿意听但不愿意读"
+      ],
+      "field_evidence": {
+        "is_oxford_related": "牛津树",
+        "intent": "求助",
+        "status": "不愿意读",
+        "pain_points.follow_reading": "不开口",
+        "context_specificity": "愿意听但不愿意读",
+        "reading_scene": "牛津树"
+      },
+      "reason": "孩子愿意听但不愿开口"
     },
     {
       "post_id": "demo-015",
@@ -74,30 +170,25 @@
         "follow_reading",
         "persistence"
       ],
+      "primary_pain_point": "follow_reading",
       "child_age": null,
       "book_level": null,
+      "context_specificity": "specific",
+      "reading_scene": "parent_child_reading",
       "analysis_source": "semantic",
-      "review_flags": [],
       "evidence": [
         "亲子阅读坚持不下去"
       ],
+      "field_evidence": {
+        "is_oxford_related": "牛津树",
+        "intent": "怎么办",
+        "status": "坚持不下去",
+        "pain_points.follow_reading": "不跟读",
+        "pain_points.persistence": "坚持不下去",
+        "context_specificity": "亲子阅读坚持不下去",
+        "reading_scene": "亲子阅读"
+      },
       "reason": "同时存在跟读和坚持问题"
-    },
-    {
-      "post_id": "demo-002",
-      "intent": "reading_help",
-      "status": "open",
-      "pain_points": [
-        "pronunciation"
-      ],
-      "child_age": null,
-      "book_level": null,
-      "analysis_source": "semantic",
-      "review_flags": [],
-      "evidence": [
-        "怕把发音带偏"
-      ],
-      "reason": "家长担心自身发音影响孩子"
     },
     {
       "post_id": "demo-003",
@@ -106,30 +197,24 @@
       "pain_points": [
         "persistence"
       ],
+      "primary_pain_point": "persistence",
       "child_age": null,
       "book_level": null,
+      "context_specificity": "specific",
+      "reading_scene": "graded_reading",
       "analysis_source": "semantic",
-      "review_flags": [],
       "evidence": [
         "最近很抗拒，刷不动了"
       ],
+      "field_evidence": {
+        "is_oxford_related": "牛津树",
+        "intent": "怎么坚持",
+        "status": "最近很抗拒",
+        "pain_points.persistence": "刷不动了",
+        "context_specificity": "最近很抗拒，刷不动了",
+        "reading_scene": "牛津树读不下去"
+      },
       "reason": "当前阅读坚持出现问题"
-    },
-    {
-      "post_id": "demo-011",
-      "intent": "reading_help",
-      "status": "open",
-      "pain_points": [
-        "follow_reading"
-      ],
-      "child_age": null,
-      "book_level": null,
-      "analysis_source": "semantic",
-      "review_flags": [],
-      "evidence": [
-        "愿意听但不愿意读"
-      ],
-      "reason": "孩子愿意听但不愿开口"
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
-  "version": 4,
-  "scoring_version": "priority-v4",
+  "version": 5,
+  "scoring_version": "priority-v5",
   "required_terms": ["牛津树", "牛津阅读树", "Oxford Reading Tree"],
   "required_word_terms": ["ORT"],
   "help_terms": ["求助", "怎么办", "不跟读", "不开口", "读不下去", "刷不动", "发音", "纠音", "抗拒", "坚持不下去", "不会读", "卡住", "求建议", "请问"],
@@ -15,6 +15,10 @@
   "timezone": "Asia/Shanghai",
   "history_days": 60,
   "target_age_range": [3, 10],
+  "target_age_range_verified": false,
+  "supported_book_levels": [],
+  "target_reading_scenes": ["english_reading", "graded_reading", "parent_child_reading"],
+  "out_of_fit_band_cap": "C",
   "target_terms": ["英语启蒙", "分级阅读", "亲子阅读"],
   "context_terms": ["每页", "这一本", "这本", "这一级", "最近", "反复", "陪读", "每天", "坚持"],
   "pain_rules": {

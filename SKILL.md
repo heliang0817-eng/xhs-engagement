@@ -37,11 +37,13 @@ agent_created: true
 python3 scripts/discover.py --input data/sample_posts.json --date 2026-12-04 --output out/discovered.json
 ```
 
-采用规则 + 语义混合：代码保留 30 天窗口、跨日决策、稳定作者 ID、明确商业风险词、每日上限与稳定排序；语义模型输出相关性、意图、解决状态、痛点、年龄、级别、置信度、逐字原文证据和简短理由。语义结果存在时，不要求求助关键词命中；模型不可用、超时或 schema 非法时回退规则并在日报标注。
+先执行输入类型、唯一 ID、跨日决定、内容指纹、0～30 天和历史去重等廉价前置边界，再对剩余帖子调用语义模型。支持 ISO、中文、无年份与相对日期；单条异常不得中断整批。语义模型输出相关性、意图、解决状态、多痛点、主痛点、年龄、级别、情境具体度、阅读场景、置信度、整体证据、字段级证据和简短理由。模型不可用、超时或 schema 非法时回退规则并在日报标注。
 
-低置信、意图 / 求助状态不明或证据缺失时添加 `review_flags`，进入人工复核而非强行自动淘汰。证据必须逐字摘自原文，模型 confidence 不视为统计概率，模型不得直接给出优先级分数。优先级仍由透明公式计算，年龄与级别不得跨维度重复计分。
+要求 `evidence / field_evidence` 逐字摘自原文；年龄与级别必须能从对应字段引文重新解析且一致。将低置信、证据缺失或不匹配、主痛点矛盾、商业词 / 已解决规则与语义结论冲突的帖子放入独立 `review_queue`：不得进入正常 Top 8、不得生成评论、不得形成永久排除，次日允许重审。模型 confidence 不视为统计概率，模型不得直接给出优先级分数。
 
-按分数、新帖、帖子 ID 稳定排序；作者缺失不得合并为同一作者；主痛点软配额只在同一优先级分组内生效。输出结构化 `score_breakdown`、评分版本、配置快照、数据质量提醒和逐项理由。`post_decisions.json` 记录所有帖子的决定与 `next_review_at`，永久排除不重复进入，限流与同作者批次溢出次日重审。每日上限统一在 `discover.py`。浏览器实时检索与离线样例使用同一输出 schema。
+按透明公式计算分数，年龄与级别不得跨维度重复计分；语义模式使用情境具体度与阅读场景标签，规则模式使用对应关键词。明确超出当前目标年龄或已验证级别覆盖范围时将优先级封顶 C。空 `supported_book_levels` 只表示覆盖范围未验证，不得宣称产品支持。按分数、新帖、帖子 ID 稳定排序；同批次重复 ID 整组隔离；完全相同正文跨作者去重；只有稳定 `author_id` 才启用同作者限制与相似判断。
+
+输出结构化 `score_breakdown`、评分版本、配置快照、前置跳过数、数据质量提醒和逐项理由。`post_decisions.json` 保存决定、`next_review_at`、内容哈希及配置 / 评分 / prompt / 模型版本；正文编辑或旧排除的版本变化允许重审。`--force` 只撤销指定日期的状态，不得清空其他日期。每日上限统一在 `discover.py`。
 
 ## Step 3：生成评论草稿与配图
 
@@ -49,7 +51,7 @@ python3 scripts/discover.py --input data/sample_posts.json --date 2026-12-04 --o
 python3 scripts/draft.py --input out/discovered.json --output out/drafts.json
 ```
 
-每帖给 3 种口吻供选择。把 `intent / status / pain_points / child_age / book_level / evidence` 作为评论事实输入：复发帖使用复发回应，多痛点帖拆解主次，年龄与级别仅在有原文依据时使用；证据与理由进入审稿队列，不自动虚构「我家孩子亲测」等经历。每条草稿执行禁用词、夸大承诺、硬导流和未验证卖点检查。配图只使用产品授权素材或模板信息卡，不盗图、不使用他人儿童照片。
+每帖给 3 种口吻供选择。把 `intent / status / pain_points / primary_pain_point / child_age / book_level / evidence / field_evidence` 作为评论事实输入：复发帖使用复发回应，多痛点帖拆解主次，年龄与级别仅在对应字段引文通过复验时使用；证据与理由进入审稿队列。筛选灰色队列不得生成草稿。不自动虚构「我家孩子亲测」等经历。每条草稿执行禁用词、夸大承诺、硬导流和未验证卖点检查。配图只使用产品授权素材或模板信息卡，不盗图、不使用他人儿童照片。
 
 ## Step 4：人工审发队列
 
@@ -79,7 +81,7 @@ python3 scripts/send_comments.py --drafts out/2026-12-04-drafts.json --account m
 python3 scripts/report.py --date 2026-12-04 --discovered out/discovered.json --drafts out/drafts.json --output out/report.md
 ```
 
-日报包含发现数、入选数、淘汰原因、待审 / 已批准 / 真实外发数、评论与配图、异常及次日建议。评论存活、回复、点赞等反馈由人工补入 `state/feedback.json`，用于调整关键词和口吻；没有反馈时明确写「暂无」，不伪造增长数据。
+日报包含发现数、入选数、独立筛选复核数、语义前置跳过数、淘汰原因、待审 / 已批准 / 真实外发数、评论与配图、异常及次日建议。评论存活、回复、点赞等反馈由人工补入 `state/feedback.json`，用于调整关键词和口吻；没有反馈时明确写「暂无」，不伪造增长数据。
 
 ## 一键演示
 

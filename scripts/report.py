@@ -31,10 +31,11 @@ def render_report(run_date, discovered, drafts_data, adapter_results=None):
         "## 数量概览",
         "",
         f"- 新增候选：{len(discovered.get('selected', []))}",
+        f"- 筛选复核队列：{len(discovered.get('review_queue', []))}（未生成评论、未永久排除）",
         f"- 评论草稿：{len(drafts)}（每帖 3 种口吻）",
         f"- 优先级分布：{dict(sorted(bands.items()))}（{discovered.get('scoring_version', 'unknown')}，仅为排序分）",
         f"- 配置版本：{discovered.get('config_version', 'unknown')}",
-        f"- 语义分析：{discovered.get('semantic_metadata', {}).get('semantic_count', 0)} 条；规则回退：{discovered.get('semantic_metadata', {}).get('fallback_count', 0)} 条；缓存命中：{discovered.get('semantic_metadata', {}).get('cache_hits', 0)}",
+        f"- 语义分析：{discovered.get('semantic_metadata', {}).get('semantic_count', 0)} 条；规则回退：{discovered.get('semantic_metadata', {}).get('fallback_count', 0)} 条；前置跳过：{discovered.get('semantic_metadata', {}).get('skipped_before_semantic', 0)} 条；缓存命中：{discovered.get('semantic_metadata', {}).get('cache_hits', 0)}",
         f"- 待人工审：{sum(x['status'] == 'pending_review' for x in drafts)}",
         f"- 已人工批准：{sum(x['status'] == 'approved' for x in drafts)}",
         f"- 风险阻断：{sum(x['status'] == 'blocked' for x in drafts)}",
@@ -46,6 +47,12 @@ def render_report(run_date, discovered, drafts_data, adapter_results=None):
     lines.extend(f"- {reason}：{count}" for reason, count in sorted(rejected.items()))
     if not rejected:
         lines.append("- 无")
+    lines.extend(["", "## 筛选复核队列", ""])
+    review_items = discovered.get("review_queue", [])
+    if not review_items:
+        lines.append("- 无")
+    for item in review_items:
+        lines.append(f"- {item.get('id')}：{item.get('reason')}；{item.get('detail', '')}；未生成评论")
     lines.extend(["", "## 候选与内容", ""])
     for item in drafts:
         variant = item["variants"][item["selected_variant"]]
@@ -54,6 +61,7 @@ def render_report(run_date, discovered, drafts_data, adapter_results=None):
             f"- 状态：{item['status']}；优先级：{item.get('priority_score')} / {item.get('priority_band')}；痛点：{', '.join(item.get('pain_points', [item['pain_point']]))}",
             f"- 语义标签：意图 {item.get('intent')}；状态 {item.get('resolution_status')}；来源 {item.get('analysis_source')}；复核 {', '.join(item.get('review_flags', [])) or '无'}",
             f"- 判断依据：{item.get('analysis_basis', {}).get('reason', '')}；原文证据：{' / '.join(item.get('analysis_basis', {}).get('evidence', [])) or '无'}",
+            f"- 字段证据：{item.get('analysis_basis', {}).get('field_evidence', {}) or '无'}",
             f"- 评分版本：{item.get('scoring_version', 'unknown')}；评分依据：{'；'.join(item.get('priority_reasons', []))}",
             f"- 数据质量提醒：{', '.join(item.get('normalization_warnings', [])) or '无'}",
             f"- 默认评论：{variant['text']}",

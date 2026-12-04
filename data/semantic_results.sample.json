@@ -1,20 +1,146 @@
 {
-  "demo-001": {"is_oxford_related": true, "intent": "reading_help", "status": "open", "pain_points": ["follow_reading"], "child_age": null, "book_level": null, "confidence": "high", "evidence": ["孩子翻到这一级就不开口"], "reason": "家长正在询问孩子不开口的陪读办法"},
-  "demo-002": {"is_oxford_related": true, "intent": "reading_help", "status": "open", "pain_points": ["pronunciation"], "child_age": null, "book_level": null, "confidence": "high", "evidence": ["怕把发音带偏"], "reason": "家长担心自身发音影响孩子"},
-  "demo-003": {"is_oxford_related": true, "intent": "reading_help", "status": "open", "pain_points": ["persistence"], "child_age": null, "book_level": null, "confidence": "high", "evidence": ["最近很抗拒，刷不动了"], "reason": "当前阅读坚持出现问题"},
-  "demo-004": {"is_oxford_related": true, "intent": "reading_help", "status": "open", "pain_points": ["follow_reading"], "child_age": null, "book_level": null, "confidence": "high", "evidence": ["牛津树不跟读求助"], "reason": "阅读求助，但仍需接受日期硬门槛"},
-  "demo-005": {"is_oxford_related": true, "intent": "sharing", "status": "resolved", "pain_points": ["follow_reading"], "child_age": null, "book_level": null, "confidence": "high", "evidence": ["已解决"], "reason": "问题已经解决"},
-  "demo-006": {"is_oxford_related": true, "intent": "commercial", "status": "uncertain", "pain_points": ["general"], "child_age": null, "book_level": null, "confidence": "high", "evidence": ["课程顾问组织团购"], "reason": "内容是课程推广而非阅读求助"},
-  "demo-007": {"is_oxford_related": true, "intent": "commercial", "status": "uncertain", "pain_points": ["general"], "child_age": null, "book_level": null, "confidence": "high", "evidence": ["闲置书转让"], "reason": "内容是闲置转让"},
-  "demo-008": {"is_oxford_related": false, "intent": "reading_help", "status": "open", "pain_points": ["follow_reading"], "child_age": null, "book_level": null, "confidence": "high", "evidence": ["RAZ"], "reason": "讨论的是另一套分级读物"},
-  "demo-009": {"is_oxford_related": true, "intent": "reading_help", "status": "open", "pain_points": ["persistence"], "child_age": null, "book_level": null, "confidence": "high", "evidence": ["反复几天都过不去"], "reason": "当前在同一本阅读内容上受阻"},
-  "demo-010": {"is_oxford_related": true, "intent": "purchase", "status": "uncertain", "pain_points": ["general"], "child_age": null, "book_level": null, "confidence": "high", "evidence": ["只问版本和购买"], "reason": "购买咨询而非阅读困难"},
-  "demo-011": {"is_oxford_related": true, "intent": "reading_help", "status": "open", "pain_points": ["follow_reading"], "child_age": null, "book_level": null, "confidence": "high", "evidence": ["愿意听但不愿意读"], "reason": "孩子愿意听但不愿开口"},
-  "demo-012": {"is_oxford_related": true, "intent": "reading_help", "status": "open", "pain_points": ["persistence"], "child_age": null, "book_level": null, "confidence": "high", "evidence": ["想听听大家怎么安排节奏"], "reason": "家长寻求阅读节奏建议"},
-  "demo-013": {"is_oxford_related": true, "intent": "reading_help", "status": "open", "pain_points": ["follow_reading"], "child_age": null, "book_level": null, "confidence": "high", "evidence": ["孩子不愿意开口"], "reason": "同一作者的相似阅读求助"},
-  "demo-014": {"is_oxford_related": true, "intent": "reading_help", "status": "open", "pain_points": ["follow_reading"], "child_age": 5, "book_level": 2, "confidence": "high", "evidence": ["孩子 5 岁，Level 2 每页都不开口"], "reason": "五岁孩子在 Level 2 出现明确不开口问题"},
-  "demo-015": {"is_oxford_related": true, "intent": "reading_help", "status": "open", "pain_points": ["follow_reading", "persistence"], "child_age": null, "book_level": null, "confidence": "high", "evidence": ["亲子阅读坚持不下去"], "reason": "同时存在跟读和坚持问题"},
-  "demo-016": {"is_oxford_related": true, "intent": "reading_help", "status": "open", "pain_points": ["follow_reading"], "child_age": null, "book_level": null, "confidence": "high", "evidence": ["牛津树不跟读求助"], "reason": "未来日期仍需由硬门槛处理"},
-  "demo-017": {"is_oxford_related": true, "intent": "reading_help", "status": "reopened", "pain_points": ["follow_reading"], "child_age": null, "book_level": null, "confidence": "high", "evidence": ["最近又不跟读了"], "reason": "之前改善过，目前又出现不跟读"},
-  "demo-018": {"is_oxford_related": true, "intent": "sharing", "status": "uncertain", "pain_points": ["pronunciation"], "child_age": null, "book_level": null, "confidence": "high", "evidence": ["只是分享，没有提问"], "reason": "资料分享而非求助"}
+  "demo-001": {
+    "is_oxford_related": true, "intent": "reading_help", "status": "open",
+    "pain_points": ["follow_reading"], "primary_pain_point": "follow_reading",
+    "child_age": null, "book_level": null, "context_specificity": "specific", "reading_scene": "parent_child_reading",
+    "confidence": "high", "evidence": ["孩子翻到这一级就不开口"],
+    "field_evidence": {"is_oxford_related": "牛津树", "intent": "求助", "status": "我该怎么陪", "pain_points.follow_reading": "不开口", "context_specificity": "孩子翻到这一级就不开口", "reading_scene": "我该怎么陪"},
+    "reason": "家长正在询问孩子不开口的陪读办法"
+  },
+  "demo-002": {
+    "is_oxford_related": true, "intent": "reading_help", "status": "open",
+    "pain_points": ["pronunciation"], "primary_pain_point": "pronunciation",
+    "child_age": null, "book_level": null, "context_specificity": "specific", "reading_scene": "parent_child_reading",
+    "confidence": "high", "evidence": ["怕把发音带偏"],
+    "field_evidence": {"is_oxford_related": "牛津树", "intent": "求助", "status": "求助", "pain_points.pronunciation": "发音", "context_specificity": "怕把发音带偏", "reading_scene": "自己也不敢教"},
+    "reason": "家长担心自身发音影响孩子"
+  },
+  "demo-003": {
+    "is_oxford_related": true, "intent": "reading_help", "status": "open",
+    "pain_points": ["persistence"], "primary_pain_point": "persistence",
+    "child_age": null, "book_level": null, "context_specificity": "specific", "reading_scene": "graded_reading",
+    "confidence": "high", "evidence": ["最近很抗拒，刷不动了"],
+    "field_evidence": {"is_oxford_related": "牛津树", "intent": "怎么坚持", "status": "最近很抗拒", "pain_points.persistence": "刷不动了", "context_specificity": "最近很抗拒，刷不动了", "reading_scene": "牛津树读不下去"},
+    "reason": "当前阅读坚持出现问题"
+  },
+  "demo-004": {
+    "is_oxford_related": true, "intent": "reading_help", "status": "open",
+    "pain_points": ["follow_reading"], "primary_pain_point": "follow_reading",
+    "child_age": null, "book_level": null, "context_specificity": "generic", "reading_scene": "graded_reading",
+    "confidence": "high", "evidence": ["牛津树不跟读求助"],
+    "field_evidence": {"is_oxford_related": "牛津树", "intent": "求助", "status": "不跟读", "pain_points.follow_reading": "不跟读", "context_specificity": "牛津树不跟读求助", "reading_scene": "牛津树"},
+    "reason": "阅读求助，但仍需接受日期硬门槛"
+  },
+  "demo-005": {
+    "is_oxford_related": true, "intent": "sharing", "status": "resolved",
+    "pain_points": ["follow_reading"], "primary_pain_point": "follow_reading",
+    "child_age": null, "book_level": null, "context_specificity": "generic", "reading_scene": "graded_reading",
+    "confidence": "high", "evidence": ["已解决"],
+    "field_evidence": {"is_oxford_related": "牛津树", "intent": "谢谢大家", "status": "已解决", "pain_points.follow_reading": "不跟读", "context_specificity": "现在已经解决了", "reading_scene": "牛津树"},
+    "reason": "问题已经解决"
+  },
+  "demo-006": {
+    "is_oxford_related": true, "intent": "commercial", "status": "uncertain",
+    "pain_points": ["general"], "primary_pain_point": "general",
+    "child_age": null, "book_level": null, "context_specificity": "generic", "reading_scene": "other",
+    "confidence": "high", "evidence": ["课程顾问组织团购"],
+    "field_evidence": {"is_oxford_related": "牛津树", "intent": "课程顾问组织团购", "status": "加微信了解", "context_specificity": "课程顾问组织团购", "reading_scene": "牛津树团购"},
+    "reason": "内容是课程推广而非阅读求助"
+  },
+  "demo-007": {
+    "is_oxford_related": true, "intent": "commercial", "status": "uncertain",
+    "pain_points": ["general"], "primary_pain_point": "general",
+    "child_age": null, "book_level": null, "context_specificity": "generic", "reading_scene": "other",
+    "confidence": "high", "evidence": ["闲置书转让"],
+    "field_evidence": {"is_oxford_related": "牛津树", "intent": "闲置书转让", "status": "不是阅读求助", "context_specificity": "闲置书转让", "reading_scene": "牛津树转让"},
+    "reason": "内容是闲置转让"
+  },
+  "demo-008": {
+    "is_oxford_related": false, "intent": "reading_help", "status": "open",
+    "pain_points": ["follow_reading"], "primary_pain_point": "follow_reading",
+    "child_age": null, "book_level": null, "context_specificity": "specific", "reading_scene": "graded_reading",
+    "confidence": "high", "evidence": ["RAZ"],
+    "field_evidence": {"is_oxford_related": "RAZ", "intent": "不跟读怎么办", "status": "不开口", "pain_points.follow_reading": "不跟读", "context_specificity": "孩子读另一套分级不开口", "reading_scene": "另一套分级"},
+    "reason": "讨论的是另一套分级读物"
+  },
+  "demo-009": {
+    "is_oxford_related": true, "intent": "reading_help", "status": "open",
+    "pain_points": ["persistence"], "primary_pain_point": "persistence",
+    "child_age": null, "book_level": null, "context_specificity": "specific", "reading_scene": "graded_reading",
+    "confidence": "high", "evidence": ["反复几天都过不去"],
+    "field_evidence": {"is_oxford_related": "牛津树", "intent": "求助", "status": "反复几天都过不去", "pain_points.persistence": "卡住了", "context_specificity": "反复几天都过不去", "reading_scene": "这一本"},
+    "reason": "当前在同一本阅读内容上受阻"
+  },
+  "demo-010": {
+    "is_oxford_related": true, "intent": "purchase", "status": "uncertain",
+    "pain_points": ["general"], "primary_pain_point": "general",
+    "child_age": null, "book_level": null, "context_specificity": "generic", "reading_scene": "other",
+    "confidence": "high", "evidence": ["只问版本和购买"],
+    "field_evidence": {"is_oxford_related": "牛津树", "intent": "只问版本和购买", "status": "没有阅读困难", "context_specificity": "只问版本和购买", "reading_scene": "怎么买"},
+    "reason": "购买咨询而非阅读困难"
+  },
+  "demo-011": {
+    "is_oxford_related": true, "intent": "reading_help", "status": "open",
+    "pain_points": ["follow_reading"], "primary_pain_point": "follow_reading",
+    "child_age": null, "book_level": null, "context_specificity": "specific", "reading_scene": "graded_reading",
+    "confidence": "high", "evidence": ["愿意听但不愿意读"],
+    "field_evidence": {"is_oxford_related": "牛津树", "intent": "求助", "status": "不愿意读", "pain_points.follow_reading": "不开口", "context_specificity": "愿意听但不愿意读", "reading_scene": "牛津树"},
+    "reason": "孩子愿意听但不愿开口"
+  },
+  "demo-012": {
+    "is_oxford_related": true, "intent": "reading_help", "status": "open",
+    "pain_points": ["persistence"], "primary_pain_point": "persistence",
+    "child_age": null, "book_level": null, "context_specificity": "specific", "reading_scene": "graded_reading",
+    "confidence": "high", "evidence": ["想听听大家怎么安排节奏"],
+    "field_evidence": {"is_oxford_related": "牛津树", "intent": "求助", "status": "读不下去", "pain_points.persistence": "读不下去", "context_specificity": "怎么安排节奏", "reading_scene": "牛津树"},
+    "reason": "家长寻求阅读节奏建议"
+  },
+  "demo-013": {
+    "is_oxford_related": true, "intent": "reading_help", "status": "open",
+    "pain_points": ["follow_reading"], "primary_pain_point": "follow_reading",
+    "child_age": null, "book_level": null, "context_specificity": "specific", "reading_scene": "graded_reading",
+    "confidence": "high", "evidence": ["孩子不愿意开口"],
+    "field_evidence": {"is_oxford_related": "牛津树", "intent": "怎么求助", "status": "不愿意开口", "pain_points.follow_reading": "不跟读", "context_specificity": "还是同一本", "reading_scene": "牛津树"},
+    "reason": "同一作者的相似阅读求助"
+  },
+  "demo-014": {
+    "is_oxford_related": true, "intent": "reading_help", "status": "open",
+    "pain_points": ["follow_reading"], "primary_pain_point": "follow_reading",
+    "child_age": 5, "book_level": 2, "context_specificity": "specific", "reading_scene": "english_reading",
+    "confidence": "high", "evidence": ["孩子 5 岁，Level 2 每页都不开口"],
+    "field_evidence": {"is_oxford_related": "牛津树", "intent": "求助", "status": "不开口", "child_age": "孩子 5 岁", "book_level": "Level 2", "pain_points.follow_reading": "不跟读", "context_specificity": "每页都不开口", "reading_scene": "英语启蒙"},
+    "reason": "五岁孩子在 Level 2 出现明确不开口问题"
+  },
+  "demo-015": {
+    "is_oxford_related": true, "intent": "reading_help", "status": "open",
+    "pain_points": ["follow_reading", "persistence"], "primary_pain_point": "follow_reading",
+    "child_age": null, "book_level": null, "context_specificity": "specific", "reading_scene": "parent_child_reading",
+    "confidence": "high", "evidence": ["亲子阅读坚持不下去"],
+    "field_evidence": {"is_oxford_related": "牛津树", "intent": "怎么办", "status": "坚持不下去", "pain_points.follow_reading": "不跟读", "pain_points.persistence": "坚持不下去", "context_specificity": "亲子阅读坚持不下去", "reading_scene": "亲子阅读"},
+    "reason": "同时存在跟读和坚持问题"
+  },
+  "demo-016": {
+    "is_oxford_related": true, "intent": "reading_help", "status": "open",
+    "pain_points": ["follow_reading"], "primary_pain_point": "follow_reading",
+    "child_age": null, "book_level": null, "context_specificity": "generic", "reading_scene": "graded_reading",
+    "confidence": "high", "evidence": ["牛津树不跟读求助"],
+    "field_evidence": {"is_oxford_related": "牛津树", "intent": "求助", "status": "不跟读", "pain_points.follow_reading": "不跟读", "context_specificity": "牛津树不跟读求助", "reading_scene": "牛津树"},
+    "reason": "未来日期仍需由硬门槛处理"
+  },
+  "demo-017": {
+    "is_oxford_related": true, "intent": "reading_help", "status": "reopened",
+    "pain_points": ["follow_reading"], "primary_pain_point": "follow_reading",
+    "child_age": null, "book_level": null, "context_specificity": "specific", "reading_scene": "graded_reading",
+    "confidence": "high", "evidence": ["最近又不跟读了"],
+    "field_evidence": {"is_oxford_related": "牛津树", "intent": "怎么办", "status": "之前已解决，现在又反复", "pain_points.follow_reading": "不跟读", "context_specificity": "最近又不跟读了", "reading_scene": "牛津树"},
+    "reason": "之前改善过，目前又出现不跟读"
+  },
+  "demo-018": {
+    "is_oxford_related": true, "intent": "sharing", "status": "uncertain",
+    "pain_points": ["pronunciation"], "primary_pain_point": "pronunciation",
+    "child_age": null, "book_level": null, "context_specificity": "generic", "reading_scene": "other",
+    "confidence": "high", "evidence": ["只是分享，没有提问"],
+    "field_evidence": {"is_oxford_related": "牛津树", "intent": "只是分享", "status": "没有提问", "pain_points.pronunciation": "发音", "context_specificity": "整理了一份资料", "reading_scene": "资料分享"},
+    "reason": "资料分享而非求助"
+  }
 }

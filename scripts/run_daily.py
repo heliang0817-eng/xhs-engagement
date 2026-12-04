@@ -3,7 +3,10 @@ import json
 from datetime import date, datetime
 from pathlib import Path
 
-from discover import NO_NEW_DECISION_REASONS, build_decision, discover, prune_history
+from discover import (
+    NO_NEW_DECISION_REASONS, build_decision, discover_prepared, prefilter_posts,
+    prune_history, split_review_items,
+)
 from draft import make_drafts
 from lib.state import append_jsonl, load_json, save_json
 from report import render_report
@@ -12,6 +15,15 @@ from send_adapter import get_adapter
 from semantic import resolve_semantic
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def scoped_force_state(seen, decisions, run_date, force=False):
+    """Only the requested date is replayable; all other dates keep their state."""
+    force_ids = {
+        post_id for post_id, decision in decisions.items()
+        if decision.get("decided_at") == run_date
+    } if force else set()
+    return seen - force_ids, {key: value for key, value in decisions.items() if key not in force_ids}, force_ids
 
 
 def main():
@@ -39,14 +51,19 @@ def main():
     seen_path = ROOT / "state/seen_posts.json"
     history_path = ROOT / "state/post_history.json"
     decisions_path = ROOT / "state/post_decisions.json"
-    seen = set() if args.force else set(load_json(seen_path, []))
-    decisions = {} if args.force else load_json(decisions_path, {})
+    seen = set(load_json(seen_path, []))
+    decisions = load_json(decisions_path, {})
+    seen_for_run, decisions_for_run, force_ids = scoped_force_state(seen, decisions, args.date, args.force)
     history = prune_history(load_json(history_path, []), run_date, keywords)
     if args.force:
         history = [item for item in history if item.get("first_seen") != args.date]
     posts = load_json(ROOT / input_path, [])
-    semantic_by_id, semantic_metadata = resolve_semantic(posts, args.semantic_mode, args.semantic_file)
-    selected, rejected = discover(posts, keywords, seen, run_date, history, decisions=decisions, semantic_by_id=semantic_by_id)
+    prepared, pre_rejected = prefilter_posts(posts, keywords, seen_for_run, run_date, history, decisions_for_run)
+    semantic_by_id, semantic_metadata = resolve_semantic(prepared, args.semantic_mode, args.semantic_file)
+    semantic_metadata["skipped_before_semantic"] = (len(posts) if isinstance(posts, list) else 1) - len(prepared)
+    selected, later_rejected = discover_prepared(prepared, keywords, semantic_by_id)
+    all_non_selected = pre_rejected + later_rejected
+    review_queue, rejected = split_review_items(all_non_selected)
     discovered = {
         "date": args.date,
         "config_version": keywords.get("version"),
@@ -54,6 +71,7 @@ def main():
         "config_snapshot": keywords,
         "semantic_metadata": semantic_metadata,
         "selected": selected,
+        "review_queue": review_queue,
         "rejected": rejected,
     }
     out = ROOT / "out"
@@ -61,19 +79,18 @@ def main():
     drafts_path = out / f"{args.date}-drafts.json"
     save_json(discovered_path, discovered)
     drafts = make_drafts(discovered, strategy, product_config, "out/cards", args.date)
-    drafts_data = {"date": args.date, "drafts": drafts}
+    drafts_data = {"date": args.date, "drafts": drafts, "review_queue": review_queue}
     save_json(drafts_path, drafts_data)
     adapter = get_adapter(args.mode)
     results = [adapter.process(item) for item in drafts]
     for result in results:
         append_jsonl(ROOT / "state/run_log.jsonl", {"date": args.date, "adapter": args.mode, **result})
-    save_json(seen_path, sorted(seen | {item["id"] for item in selected}))
-    decisions = load_json(decisions_path, {}) if args.force else decisions
+    save_json(seen_path, sorted((seen - force_ids) | {item["id"] for item in selected}))
     for item in selected:
-        decisions[item["id"]] = build_decision(item, run_date, selected=True)
-    for item in rejected:
+        decisions[item["id"]] = build_decision(item, run_date, selected=True, config=keywords)
+    for item in all_non_selected:
         if item.get("id") and item["reason"] not in NO_NEW_DECISION_REASONS:
-            decisions[item["id"]] = build_decision(item, run_date)
+            decisions[item["id"]] = build_decision(item, run_date, config=keywords)
     save_json(decisions_path, decisions)
     history.extend({
         "id": item["id"],
@@ -94,6 +111,7 @@ def main():
         "date": args.date,
         "mode": args.mode,
         "new_candidates": len(selected),
+        "screening_review_queue": len(review_queue),
         "drafts": len(drafts),
         "semantic_count": semantic_metadata.get("semantic_count", 0),
         "rule_fallback_count": semantic_metadata.get("fallback_count", len(posts)),
