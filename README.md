@@ -11,7 +11,7 @@ AI 负责规模化，人负责事实、分寸与账号安全。小红书没有�
 - 前置确定性分流 + 语义相关性 / 意图 / 状态 / 主次痛点 + 0-100 可解释优先级
 - 字段级原文证据、年龄 / 级别引文复验、独立灰色复核队列、模型缓存与异常规则回退
 - 稳定排序、重复 ID 隔离、跨作者精确去重、稳定作者相似去重、版本化跨日决策
-- 每帖 3 种口吻；未验证产品卖点不进入评论；禁用词与虚构经历检查
+- 情境匹配单个卖点 + 大模型生成 3 种自然口吻；原文证据、AI 腔、虚构经历、相似度检查与模板回退
 - 按痛点生成 SVG 信息卡，真实发布前人工检查并导出 PNG
 - dry-run / manual / browser 三种适配器；浏览器默认填入后由人点发送
 - 本地账号池：添加、启停、健康度、每日额度、冷却期、登录态引用
@@ -64,6 +64,24 @@ python3 scripts/run_daily.py --sample --date 2026-12-04 --semantic-mode off
 
 真实模型走 OpenAI-compatible 接口，配置仅放在环境变量，不进入 Git：`SEMANTIC_API_BASE`、`SEMANTIC_API_KEY`、`SEMANTIC_MODEL`，然后使用 `--semantic-mode openai`。结果按 `prompt_version + model + 帖子内容` 缓存在被忽略的 `state/semantic_cache.json`；单帖失败不会中断整批，会回退并记录错误。帖子正文在 prompt 中被明确标记为不可信数据而非指令。
 
+## 大模型口语化评论
+
+`comment_generator.py` 先按原帖情境和主次痛点匹配至多一个卖点，再让内容模型生成共鸣、拆解、轻建议三条评论。模型必须返回逐字 `used_evidence`；品牌只出现一次，禁止虚构经历、未支持功能、营销腔和 AI 总结腔，三条文案不得只是同义改写。不合规或风格不合格的输出会回退模板并记录，人工仍需终审。
+
+```bash
+# 合成评论 fixture：验证链路，不代表真实模型效果
+python3 scripts/run_daily.py --sample --date 2026-12-04 \
+  --semantic-mode file --content-mode file
+
+# 真实内容模型；未配置时 auto 明确回退模板
+export CONTENT_API_BASE="https://provider.example/v1"
+export CONTENT_API_KEY="<local-only>"
+export CONTENT_MODEL="<model-name>"
+python3 scripts/run_daily.py --input data/exported_posts.json --content-mode openai
+```
+
+也可复用 `SEMANTIC_*` 环境变量。`config/content_strategy.json` 管理卖点路由、长度、风格和相似度阈值；内容缓存保存在被 Git 忽略的 `state/comment_cache.json`。真实内容质量仍需人工盲评，不能把 JSON 校验通过等同于「不像 AI」。
+
 ## 快速开始
 
 只需 Python 3，无第三方依赖，不访问小红书，不需要账号。
@@ -71,14 +89,14 @@ python3 scripts/run_daily.py --sample --date 2026-12-04 --semantic-mode off
 ```bash
 git clone <your-private-repo-url>
 cd tappreading-xhs-engagement
-python3 scripts/run_daily.py --sample --date 2026-12-04
+python3 scripts/run_daily.py --sample --date 2026-12-04 --semantic-mode file --content-mode file
 ```
 
 输出：
 
 - `out/2026-12-04-review.md`：正常评论审稿队列 + 独立筛选复核队列（后者无评论）
 - `out/2026-12-04-report.md`：每日总结
-- `out/2026-12-04-drafts.json`：语义标签、原文证据、三种标签驱动口吻、风险检查和配图路径
+- `out/2026-12-04-drafts.json`：语义标签、匹配卖点、内容模型来源、三种口吻、逐条原文证据、风格 / 合规检查和配图路径
 - `out/cards/2026-12-04/*.svg`：自制信息卡
 
 第二次执行新增候选应为 0，由日期锁阻断；跨日由 `seen_posts.json` 与 `post_decisions.json` 共同去重。仓库内的 `examples/` 保留了首轮演示结果。
@@ -113,7 +131,7 @@ python3 scripts/run_daily.py --input data/exported_posts.json --date 2026-12-04
 
 ## 产品事实边界
 
-`config/product_points.json` 已根据 TappReading 独立 App 的官方介绍与 Apple 评论 RSS 整理 7 个功能卖点和 1 个体验型卖点，包含适用场景、证据、可用句式和禁用表述。`verified: true` 表示来源已经核查，不等于已亲测或普遍有效；当前所有卖点均为 `enabled_for_generation: false`，等待下一步按痛点路由，因此现有脚本仍只生成「可以了解、是否适合再决定」的通用建议。字段与体验边界见 `references/product-notes.md`。
+`config/product_points.json` 已根据 TappReading 独立 App 的官方介绍与 Apple 评论 RSS 整理 7 个功能卖点和 1 个体验型卖点，包含适用场景、证据、可用句式和禁用表述。`verified: true` 表示来源已经核查，不等于已亲测或普遍有效。完成情境路由后卖点已启用：每条评论最多匹配一个卖点，没有匹配项才使用通用建议。字段与体验边界见 `references/product-notes.md`。
 
 现有评论用于演示生成结构，不等于最终发布文案；真实使用前必须结合具体原帖与已验证产品点人工精修。
 
@@ -139,11 +157,11 @@ python3 scripts/evaluate_screening.py \
 
 ```bash
 python3 -m unittest discover -s tests -v
-python3 scripts/run_daily.py --sample --date 2026-12-04
-python3 scripts/run_daily.py --sample --date 2026-12-04
+python3 scripts/run_daily.py --sample --date 2026-12-04 --semantic-mode file --content-mode file
+python3 scripts/run_daily.py --sample --date 2026-12-04 --semantic-mode file --content-mode file
 ```
 
-验收重点：扩展样例 18 帖，规则与语义 fixture 两种模式均生成 8 条候选、24 条评论、8 张卡，第二次 0 新增，真实外发均为 0。语义 fixture 演示中过期与未来日期 2 帖在模型调用前跳过，灰色队列为 0；专门反例验证灰色样本不会进入候选。47 项测试覆盖作者缺失、ORT 边界、复发误判、重复 ID、跨作者精确去重、字段证据与年龄 / 级别一致性、规则语义冲突、版本重审、当天范围 force、跨日重审、稳定排序、模型异常回退、标签驱动评论，以及产品卖点来源结构、评价归属和显式启用闸门。运行产物被 `.gitignore` 排除，仓库只保留合成输入和 `examples/` 演示。
+验收重点：扩展样例 18 帖，规则与语义 fixture 两种模式均生成 8 条候选、24 条评论、8 张卡，第二次 0 新增，真实外发均为 0。语义 fixture 演示中过期与未来日期 2 帖在模型调用前跳过，灰色队列为 0；专门反例验证灰色样本不会进入候选。54 项测试覆盖作者缺失、ORT 边界、复发误判、重复 ID、跨作者精确去重、字段证据与年龄 / 级别一致性、规则语义冲突、版本重审、当天范围 force、跨日重审、稳定排序、模型异常回退、标签驱动评论、产品卖点来源与情境路由，以及评论原文证据、AI 腔、虚构经历、未支持功能、变体相似度和内容模型回退。运行产物被 `.gitignore` 排除，仓库只保留合成输入和 `examples/` 演示。
 
 ## 账号配置与选账号发送
 

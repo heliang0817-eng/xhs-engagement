@@ -2,6 +2,10 @@ import argparse
 from datetime import date
 from pathlib import Path
 
+from comment_generator import (
+    check_comment, eligible_points, naturalness_flags, resolve_comments,
+    select_product_point,
+)
 from lib.state import load_json, save_json
 from make_card import create_card
 
@@ -16,29 +20,29 @@ OPENERS = {
 
 
 def verified_point(product_config):
-    for point in product_config.get("points", []):
-        if (point.get("verified") is True
-                and point.get("enabled_for_generation", True)
-                and point.get("text") and point.get("evidence")):
-            return point["text"]
-    return ""
+    points = eligible_points(product_config)
+    return points[0]["text"] if points else ""
 
 
-def product_sentence(product_config):
+def product_sentence(product_config, post=None, content_config=None):
     name = product_config.get("product_name", "奇奇学 TappReading")
-    point = verified_point(product_config)
-    if point:
-        return f"{name}也可以列入对比，{point}。"
+    if post is not None:
+        point = select_product_point(post, product_config, content_config)
+        point_text = point["text"] if point else ""
+    else:
+        point_text = verified_point(product_config)
+    if point_text:
+        return f"{name}也可以列入对比，{point_text}。"
     return f"也可以顺带了解下{name}，先看看它的阅读方式是否适合你们家，再决定。"
 
 
-def make_variants(post, product_config):
+def make_variants(post, product_config, content_config=None):
     pains = post.get("pain_points", [post.get("pain_point", "general")])
     primary = pains[0] if pains else "general"
     opener = OPENERS.get(primary, OPENERS["general"])
-    product = product_sentence(product_config)
+    product = product_sentence(product_config, post, content_config)
     reopened = post.get("resolution_status") == "reopened"
-    status_note = "之前有过改善、最近又反复，先别急着加量，找回能接受的节奏更重要。" if reopened else "这个卡点挺常见的。"
+    status_note = "之前有过改善、最近又反复，先别急着加量，找回能接受的节奏更重要。" if reopened else "这种情况确实挺磨人的。"
     secondary_names = {"pronunciation": "发音压力", "follow_reading": "不开口", "persistence": "坚持问题", "general": "阅读卡点"}
     secondary = next((secondary_names.get(pain) for pain in pains[1:] if pain in secondary_names), "")
     secondary_note = f"除了{secondary_names.get(primary, '阅读卡点')}，还伴随着{secondary}，可以先处理最容易松动的一环。" if secondary else "看起来不一定是孩子不配合，可能目标一下太大了。"
@@ -49,32 +53,28 @@ def make_variants(post, product_config):
         context.append(f"读到 Level {post['book_level']}")
     context_note = f"原文里提到{'，'.join(context)}，先把目标拆小一点。" if context else ""
     return [
-        {"style": "resonance", "text": f"{status_note}{opener}{product}"},
-        {"style": "breakdown", "text": f"{secondary_note}{context_note}{opener}{product}不合适就换，不用硬推。"},
-        {"style": "light_suggestion", "text": f"{opener}{product}它只是一个可选项，不是标准答案。"},
+        {"style": "resonance", "text": f"{status_note}{opener}{product}", "used_evidence": []},
+        {"style": "breakdown", "text": f"{secondary_note}{context_note}{opener}{product}不合适就换，不用硬推。", "used_evidence": []},
+        {"style": "light_suggestion", "text": f"{opener}{product}合不合适，看过再定就行。", "used_evidence": []},
     ]
 
 
-def check_comment(text, strategy):
-    violations = [term for term in strategy.get("banned_terms", []) if term in text]
-    if not strategy.get("allow_personal_experience_claims", False):
-        for phrase in ["我家孩子", "我家娃", "亲测", "我们用后"]:
-            if phrase in text:
-                violations.append(phrase)
-    if len(text) > 220:
-        violations.append("comment_too_long")
-    return sorted(set(violations))
-
-
-def make_drafts(discovered, strategy, product_config, card_dir, run_date):
+def make_drafts(discovered, strategy, product_config, card_dir, run_date, content_config=None, content_by_id=None):
+    content_config = content_config or load_json(ROOT / "config/content_strategy.json", {})
+    content_by_id = content_by_id or {}
     drafts = []
     for post in discovered.get("selected", []):
-        variants = make_variants(post, product_config)
-        checks = []
+        generated = content_by_id.get(post["id"])
+        variants = generated["variants"] if generated else make_variants(post, product_config, content_config)
+        checks, style_checks = [], []
         for variant in variants:
             violations = check_comment(variant["text"], strategy)
+            flags = naturalness_flags(variant["text"], content_config)
             variant["violations"] = violations
+            variant["style_flags"] = flags
             checks.extend(violations)
+            style_checks.extend(flags)
+        point = select_product_point(post, product_config, content_config)
         image = Path(create_card(post, Path(ROOT) / card_dir / run_date, run_date))
         try:
             image_path = str(image.relative_to(ROOT))
@@ -105,7 +105,16 @@ def make_drafts(discovered, strategy, product_config, card_dir, run_date):
                 "child_age": post.get("child_age"),
                 "book_level": post.get("book_level"),
             },
-            "status": "pending_review" if not checks else "blocked",
+            "content_generation": {
+                "source": generated.get("provider", "template_fallback") if generated else "template_fallback",
+                "model": generated.get("model") if generated else None,
+                "prompt_version": generated.get("prompt_version") if generated else None,
+            },
+            "product_point": {
+                "id": point["id"], "name": point["name"], "source_type": point["source_type"],
+                "evidence": point["evidence"], "match_terms": point["match_terms"],
+            } if point else None,
+            "status": "pending_review" if not checks and not style_checks else "blocked",
             "selected_variant": 0,
             "variants": variants,
             "image_path": image_path,
@@ -113,7 +122,8 @@ def make_drafts(discovered, strategy, product_config, card_dir, run_date):
             "external_posted": False,
             "risk_checks": {
                 "banned_or_fabricated_claims": sorted(set(checks)),
-                "product_point_verified": bool(verified_point(product_config)),
+                "naturalness_flags": sorted(set(style_checks)),
+                "product_point_verified": bool(point),
                 "semantic_review_required": bool(post.get("review_flags")),
                 "requires_human_review": True,
             },
@@ -127,12 +137,24 @@ def main():
     parser.add_argument("--output", required=True)
     parser.add_argument("--date", default=date.today().isoformat())
     parser.add_argument("--card-dir", default="out/cards")
+    parser.add_argument("--content-mode", default="auto", choices=["off", "auto", "openai", "file"])
+    parser.add_argument("--content-file", default="data/comment_results.sample.json")
     args = parser.parse_args()
     discovered = load_json(ROOT / args.input, {})
     strategy = load_json(ROOT / "config/strategy.json", {})
     product_config = load_json(ROOT / "config/product_points.json", {})
-    drafts = make_drafts(discovered, strategy, product_config, args.card_dir, args.date)
-    save_json(ROOT / args.output, {"date": args.date, "drafts": drafts})
+    content_config = load_json(ROOT / "config/content_strategy.json", {})
+    content_by_id, content_metadata = resolve_comments(
+        discovered.get("selected", []), product_config, strategy, content_config,
+        args.content_mode, args.content_file, ROOT,
+    )
+    drafts = make_drafts(
+        discovered, strategy, product_config, args.card_dir, args.date,
+        content_config, content_by_id,
+    )
+    save_json(ROOT / args.output, {
+        "date": args.date, "drafts": drafts, "content_metadata": content_metadata,
+    })
     print({"drafts": len(drafts), "blocked": sum(item["status"] == "blocked" for item in drafts)})
 
 

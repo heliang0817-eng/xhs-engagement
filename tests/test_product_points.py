@@ -14,12 +14,13 @@ class ProductPointTest(unittest.TestCase):
         self.config = load_json(ROOT / "config/product_points.json", {})
         self.points = self.config["points"]
 
-    def test_eight_source_checked_points_are_not_enabled_yet(self):
+    def test_eight_source_checked_points_are_enabled_after_routing(self):
         self.assertEqual(len(self.points), 8)
         self.assertEqual(len({point["id"] for point in self.points}), 8)
+        self.assertIs(self.config["generation_policy"]["pain_point_routing_enabled"], True)
         for point in self.points:
             self.assertIs(point["verified"], True)
-            self.assertIs(point["enabled_for_generation"], False)
+            self.assertIs(point["enabled_for_generation"], True)
             self.assertTrue(point["evidence"].startswith("https://"))
             self.assertIn(point["source_type"], {
                 "official_and_reviews", "official_only", "reviews_only",
@@ -43,7 +44,9 @@ class ProductPointTest(unittest.TestCase):
         self.assertGreater(point["review_signals"]["mention_count"], 1)
 
     def test_generation_requires_explicit_opt_in(self):
-        self.assertEqual(verified_point(self.config), "")
+        self.assertEqual(verified_point(self.config), self.points[0]["text"])
+        disabled = {"points": [dict(self.points[0], enabled_for_generation=False)]}
+        self.assertEqual(verified_point(disabled), "")
         enabled = {"points": [dict(self.points[0], enabled_for_generation=True)]}
         self.assertEqual(verified_point(enabled), self.points[0]["text"])
 

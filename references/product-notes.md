@@ -15,7 +15,7 @@
 |---|---|
 | `id / name / text` | 卖点标识、名称与可供后续组装的短句 |
 | `verified` | 官方或评论来源是否已经核查，不等于已亲测 |
-| `enabled_for_generation` | 是否允许进入评论生成；当前全部为 `false`，等待按痛点路由 |
+| `enabled_for_generation` | 是否允许进入评论生成；完成情境路由后当前为 `true`，仍可由人工单独停用 |
 | `source_type` | `official_and_reviews` / `official_only` / `reviews_only` |
 | `evidence` | 可追溯的官方介绍、版本说明或评论 RSS 地址 |
 | `pain_points / target_situations` | 后续按帖子标签和具体情境匹配卖点 |
@@ -26,8 +26,8 @@
 ## 当前启用规则
 
 1. 只有 `verified: true`、`enabled_for_generation: true`、有短句和证据的卖点才可进入评论。
-2. 当前 7 个功能卖点和 1 个体验型卖点均只完成结构化，不启用生成；现有流程继续使用通用品牌了解建议。
-3. 后续按 `pain_points + target_situations + 原帖证据` 选择卖点，每条评论最多引入一个，不堆叠功能清单。
+2. 卖点已按 `pain_points + 情境关键词` 路由启用；每条评论最多引入一个，不堆叠功能清单。没有匹配项时回退通用品牌了解建议。
+3. 大模型只可使用所选卖点的允许事实，输出必须带原帖逐字证据；AI 腔、虚构经历、未支持功能、过度相似或超长输出会回退模板并记录。
 4. `reviews_only` 卖点必须保留评价归属，不得改写成官方功能保证。
 5. 官方营销语中的「精准」「词汇量倍增」「扎实掌握」「让坚持变成上瘾」不得直接作为效果承诺。
 

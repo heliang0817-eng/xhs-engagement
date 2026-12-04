@@ -26,7 +26,7 @@ agent_created: true
 
 ## Step 1：检查配置与产品事实
 
-1. 阅读 `config/keywords.json`、`config/strategy.json`。
+1. 阅读 `config/keywords.json`、`config/strategy.json`、`config/content_strategy.json`。
 2. 阅读 `references/product-notes.md`；只有 `config/product_points.json` 中同时满足 `verified: true`、`enabled_for_generation: true` 且有证据的卖点才能进入评论。来源核查不等于亲测，评论趋势必须保留归属。
 3. 没有已启用卖点时使用通用了解建议，不编造功能、效果、授权、价格或使用经历。按痛点与具体情境选择卖点前，不得把首个卖点套用到所有帖子。
 4. 阅读 `references/brand-voice.md` 和 `references/xhs-risk-policy.md`。
@@ -48,10 +48,12 @@ python3 scripts/discover.py --input data/sample_posts.json --date 2026-12-04 --o
 ## Step 3：生成评论草稿与配图
 
 ```bash
-python3 scripts/draft.py --input out/discovered.json --output out/drafts.json
+python3 scripts/draft.py --input out/discovered.json --output out/drafts.json --content-mode file
 ```
 
-每帖给 3 种口吻供选择。把 `intent / status / pain_points / primary_pain_point / child_age / book_level / evidence / field_evidence` 作为评论事实输入：复发帖使用复发回应，多痛点帖拆解主次，年龄与级别仅在对应字段引文通过复验时使用；证据与理由进入审稿队列。筛选灰色队列不得生成草稿。不自动虚构「我家孩子亲测」等经历。每条草稿执行禁用词、夸大承诺、硬导流和未验证卖点检查。配图只使用产品授权素材或模板信息卡，不盗图、不使用他人儿童照片。
+每帖按情境关键词、主次痛点匹配至多一个已启用产品卖点，再由内容大模型结合原帖细节生成 3 种真实不同的口吻。内容模型只可使用所选卖点的允许事实，品牌最多出现一次；年龄、级别、复发状态与多痛点仅使用通过字段证据复验的标签。筛选灰色队列不得生成草稿。
+
+模型输出必须带逐字 `used_evidence`，并通过产品点一致性、禁用词、虚构经历、未支持功能、AI 腔、长度和三条相似度检查；任一输出不合格时该帖回退模板并在日报记录。`--content-mode auto` 缺少模型配置时明确回退；`file` 使用合成 fixture，不代表真实模型效果。真实模型使用 `CONTENT_API_BASE / CONTENT_API_KEY / CONTENT_MODEL`，也可复用 `SEMANTIC_*`，凭据只放环境变量。配图只使用产品授权素材或模板信息卡，不盗图、不使用他人儿童照片。
 
 ## Step 4：人工审发队列
 
@@ -86,7 +88,7 @@ python3 scripts/report.py --date 2026-12-04 --discovered out/discovered.json --d
 ## 一键演示
 
 ```bash
-python3 scripts/run_daily.py --sample --date 2026-12-04
+python3 scripts/run_daily.py --sample --date 2026-12-04 --semantic-mode file --content-mode file
 ```
 
 第二次执行应被 `state/run_dates.json` 的日期锁拦截而没有新增候选；跨日由 `seen_posts.json` 和 `post_decisions.json` 共同去重。确需重跑同一日期必须显式 `--force`；该操作会重建并覆盖当日审稿文件，先备份人工批准结果。演示数据全部为合成数据，不是小红书真实帖子。

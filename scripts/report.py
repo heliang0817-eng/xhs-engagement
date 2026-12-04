@@ -36,6 +36,7 @@ def render_report(run_date, discovered, drafts_data, adapter_results=None):
         f"- 优先级分布：{dict(sorted(bands.items()))}（{discovered.get('scoring_version', 'unknown')}，仅为排序分）",
         f"- 配置版本：{discovered.get('config_version', 'unknown')}",
         f"- 语义分析：{discovered.get('semantic_metadata', {}).get('semantic_count', 0)} 条；规则回退：{discovered.get('semantic_metadata', {}).get('fallback_count', 0)} 条；前置跳过：{discovered.get('semantic_metadata', {}).get('skipped_before_semantic', 0)} 条；缓存命中：{discovered.get('semantic_metadata', {}).get('cache_hits', 0)}",
+        f"- 内容生成：模型结果 {drafts_data.get('content_metadata', {}).get('generated_count', 0)} 帖；模板回退 {drafts_data.get('content_metadata', {}).get('fallback_count', len(drafts))} 帖；缓存命中：{drafts_data.get('content_metadata', {}).get('cache_hits', 0)}",
         f"- 待人工审：{sum(x['status'] == 'pending_review' for x in drafts)}",
         f"- 已人工批准：{sum(x['status'] == 'approved' for x in drafts)}",
         f"- 风险阻断：{sum(x['status'] == 'blocked' for x in drafts)}",
@@ -64,7 +65,9 @@ def render_report(run_date, discovered, drafts_data, adapter_results=None):
             f"- 字段证据：{item.get('analysis_basis', {}).get('field_evidence', {}) or '无'}",
             f"- 评分版本：{item.get('scoring_version', 'unknown')}；评分依据：{'；'.join(item.get('priority_reasons', []))}",
             f"- 数据质量提醒：{', '.join(item.get('normalization_warnings', [])) or '无'}",
+            f"- 内容生成：{item.get('content_generation', {}).get('source', 'unknown')}；匹配卖点：{(item.get('product_point') or {}).get('name', '无')}",
             f"- 默认评论：{variant['text']}",
+            f"- 回应原文：{' / '.join(variant.get('used_evidence', [])) or '模板回退，无逐字引用'}",
             f"- 配图：{item['image_path']}",
             "",
         ])
@@ -83,6 +86,9 @@ def render_report(run_date, discovered, drafts_data, adapter_results=None):
     semantic_errors = discovered.get("semantic_metadata", {}).get("errors", [])
     if semantic_errors:
         lines.append(f"- 语义异常：{len(semantic_errors)} 条已回退规则；请查看 discovered JSON 的错误明细。")
+    content_errors = drafts_data.get("content_metadata", {}).get("errors", [])
+    if content_errors:
+        lines.append(f"- 内容生成异常：{len(content_errors)} 帖已回退模板；请查看 drafts JSON 的错误明细。")
     if adapter_results:
         lines.append("- 发送适配器：" + str(Counter(item["status"] for item in adapter_results)))
     return "\n".join(lines) + "\n"

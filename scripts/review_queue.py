@@ -29,14 +29,18 @@ def render_queue(data):
             f"- 字段证据：{item.get('analysis_basis', {}).get('field_evidence', {}) or '规则模式无字段证据'}",
             f"- 评分版本：`{item.get('scoring_version', 'unknown')}`；评分依据：{'；'.join(item.get('priority_reasons', []))}",
             f"- 数据质量提醒：{', '.join(item.get('normalization_warnings', [])) or '无'}",
+            f"- 内容生成：{item.get('content_generation', {}).get('source', 'unknown')}；模型：{item.get('content_generation', {}).get('model') or '无'}",
+            f"- 匹配卖点：{(item.get('product_point') or {}).get('name', '无')}；命中情境：{', '.join((item.get('product_point') or {}).get('match_terms', [])) or '痛点匹配'}",
             f"- 配图：`{item['image_path']}`",
             "",
         ])
         for variant_index, variant in enumerate(item["variants"]):
             marker = "（默认候选）" if variant_index == item["selected_variant"] else ""
             lines.append(f"{variant_index + 1}. **{variant['style']}**{marker}：{variant['text']}")
-            if variant["violations"]:
-                lines.append(f"   - 阻断：{', '.join(variant['violations'])}")
+            if variant["violations"] or variant.get("style_flags"):
+                lines.append(f"   - 阻断：{', '.join(variant['violations'] + variant.get('style_flags', []))}")
+            if variant.get("used_evidence"):
+                lines.append(f"   - 回应原文：{' / '.join(variant['used_evidence'])}")
         lines.extend([
             "",
             "- 人工检查：回应原帖 / 产品事实有证据 / 不像硬广 / 配图合规 / 本帖未重复评论",

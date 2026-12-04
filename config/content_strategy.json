@@ -1,0 +1,51 @@
+{
+  "prompt_version": "comment-v1",
+  "maximum_comment_chars": 180,
+  "minimum_comment_chars": 20,
+  "maximum_variant_similarity": 0.88,
+  "model_temperature": 0.8,
+  "point_routing": {
+    "complete-oxford-library": {
+      "match_terms": ["买哪套", "版本", "纸质书", "找书", "资源", "近千本"],
+      "priority": 1
+    },
+    "ai-level-and-recommendation": {
+      "match_terms": ["从何开始", "怎么选", "选哪本", "级别", "Level", "刷不动", "每天读什么"],
+      "priority": 3
+    },
+    "reading-learning-loop": {
+      "match_terms": ["读不懂", "不理解", "读懂", "读完就忘", "理解测验", "答题"],
+      "priority": 2
+    },
+    "narration-translation-follow-reading": {
+      "match_terms": ["不跟读", "不开口", "不愿意读", "不会读", "发音", "不敢教", "听不懂", "磨耳朵"],
+      "priority": 5
+    },
+    "game-based-vocabulary-review": {
+      "match_terms": ["生词", "单词", "记不住", "背单词", "复习", "读完就忘"],
+      "priority": 4
+    },
+    "reading-motivation-system": {
+      "match_terms": ["坚持", "抗拒", "靠催", "三分钟", "刷不动", "卡住", "过不去"],
+      "priority": 4
+    },
+    "learning-progress-reports": {
+      "match_terms": ["没空盯", "不知道读得", "学习报告", "周报", "进度", "词汇量"],
+      "priority": 2
+    },
+    "clean-reading-experience": {
+      "match_terms": ["动画", "分心", "界面", "自己操作", "纸书"],
+      "priority": 1
+    }
+  },
+  "ai_tone_terms": [
+    "综上所述", "总而言之", "首先", "其次", "再次", "最后",
+    "值得注意的是", "不得不说", "赋能", "闭环", "千人千面",
+    "精准匹配", "轻松搞定", "告别", "宝藏APP", "神器",
+    "家长必看", "建议收藏", "这个卡点挺常见的", "不是标准答案"
+  ],
+  "unsupported_product_terms": [
+    "AI纠音", "精准纠音", "一对一外教", "永久免费", "保证开口",
+    "保证提分", "替代家长", "替代老师"
+  ]
+}

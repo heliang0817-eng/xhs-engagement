@@ -7,6 +7,7 @@ from discover import (
     NO_NEW_DECISION_REASONS, build_decision, discover_prepared, prefilter_posts,
     prune_history, split_review_items,
 )
+from comment_generator import resolve_comments
 from draft import make_drafts
 from lib.state import append_jsonl, load_json, save_json
 from report import render_report
@@ -35,6 +36,8 @@ def main():
     parser.add_argument("--force", action="store_true", help="显式重跑已有日期；默认同一天只生成一个批次")
     parser.add_argument("--semantic-mode", default="auto", choices=["off", "auto", "openai", "file"])
     parser.add_argument("--semantic-file", default="data/semantic_results.sample.json", help="明确标注的合成语义 fixture，不是真实模型结果")
+    parser.add_argument("--content-mode", default="auto", choices=["off", "auto", "openai", "file"])
+    parser.add_argument("--content-file", default="data/comment_results.sample.json", help="明确标注的合成评论 fixture，不是真实模型结果")
     args = parser.parse_args()
     if not args.sample and not args.input:
         parser.error("提供 --sample 或 --input；本工具不会伪造实时检索")
@@ -48,6 +51,7 @@ def main():
     keywords = load_json(ROOT / "config/keywords.json", {})
     strategy = load_json(ROOT / "config/strategy.json", {})
     product_config = load_json(ROOT / "config/product_points.json", {})
+    content_config = load_json(ROOT / "config/content_strategy.json", {})
     seen_path = ROOT / "state/seen_posts.json"
     history_path = ROOT / "state/post_history.json"
     decisions_path = ROOT / "state/post_decisions.json"
@@ -78,8 +82,18 @@ def main():
     discovered_path = out / f"{args.date}-discovered.json"
     drafts_path = out / f"{args.date}-drafts.json"
     save_json(discovered_path, discovered)
-    drafts = make_drafts(discovered, strategy, product_config, "out/cards", args.date)
-    drafts_data = {"date": args.date, "drafts": drafts, "review_queue": review_queue}
+    content_by_id, content_metadata = resolve_comments(
+        selected, product_config, strategy, content_config,
+        args.content_mode, args.content_file, ROOT,
+    )
+    drafts = make_drafts(
+        discovered, strategy, product_config, "out/cards", args.date,
+        content_config, content_by_id,
+    )
+    drafts_data = {
+        "date": args.date, "drafts": drafts, "review_queue": review_queue,
+        "content_metadata": content_metadata,
+    }
     save_json(drafts_path, drafts_data)
     adapter = get_adapter(args.mode)
     results = [adapter.process(item) for item in drafts]
@@ -115,6 +129,8 @@ def main():
         "drafts": len(drafts),
         "semantic_count": semantic_metadata.get("semantic_count", 0),
         "rule_fallback_count": semantic_metadata.get("fallback_count", len(posts)),
+        "content_model_count": content_metadata.get("generated_count", 0),
+        "content_template_fallback_count": content_metadata.get("fallback_count", len(selected)),
         "external_posted": sum(item.get("external_posted") is True for item in results),
         "review": str(review_path.relative_to(ROOT)),
         "report": str(report_path.relative_to(ROOT)),

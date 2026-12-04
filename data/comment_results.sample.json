@@ -1,0 +1,162 @@
+{
+  "demo-014": {
+    "point_id": "narration-translation-follow-reading",
+    "variants": [
+      {
+        "style": "resonance",
+        "text": "每页都不开口，先把整页任务收小一点吧。可以只挑一句听熟再试着读；奇奇学 TappReading 里有跟读练习，不想开口时先听精讲也行。",
+        "used_evidence": ["Level 2 每页都不开口"]
+      },
+      {
+        "style": "breakdown",
+        "text": "5 岁、零基础，Level 2 每页都要求开口，压力可能确实有点集中。奇奇学 TappReading 的全英精讲现在能配中文翻译，先听懂意思，再挑一句跟读，会轻一些。",
+        "used_evidence": ["英语启蒙零基础，孩子 5 岁，Level 2 每页都不开口"]
+      },
+      {
+        "style": "light_suggestion",
+        "text": "不愿意开口的那一页，不妨先允许只听。想加个辅助工具的话，可以看看奇奇学 TappReading 的精讲和跟读流程，孩子能接受哪一种再选哪一种。",
+        "used_evidence": ["每页都不开口"]
+      }
+    ]
+  },
+  "demo-009": {
+    "point_id": "reading-motivation-system",
+    "variants": [
+      {
+        "style": "resonance",
+        "text": "反复几天都过不去，先停在这本也未必是退步。可以回读旧书找回一点顺的感觉；奇奇学 TappReading 里还有宝石、贴纸和树屋收集，能给孩子添一点继续的劲头。",
+        "used_evidence": ["反复几天都过不去"]
+      },
+      {
+        "style": "breakdown",
+        "text": "要不要继续往后刷，可以先把「每天完成一本」换成「今天读顺几页」。奇奇学 TappReading 的阅读任务带一点收集奖励，目标降下来的同时，也给孩子一个小盼头。",
+        "used_evidence": ["要不要继续往后刷"]
+      },
+      {
+        "style": "light_suggestion",
+        "text": "卡住的时候不必只靠催。可以看看奇奇学 TappReading 这种带宝石、贴纸奖励的阅读方式，孩子买账就继续，不买账就换，别把它变成另一项任务。",
+        "used_evidence": ["这一本卡住了"]
+      }
+    ]
+  },
+  "demo-013": {
+    "point_id": "narration-translation-follow-reading",
+    "variants": [
+      {
+        "style": "resonance",
+        "text": "还是同一本、还是不愿意开口，光靠多听几遍未必就会顺起来。奇奇学 TappReading 有全英精讲和中文翻译，先弄明白故事，再挑一句读，台阶会小一点。",
+        "used_evidence": ["还是同一本，孩子不愿意开口"]
+      },
+      {
+        "style": "breakdown",
+        "text": "可以把这件事拆成两步：先听明白这一段，再决定要不要开口。奇奇学 TappReading 的精讲能参考中文翻译，跟读也只是后面的一个选项，不用一次全做到。",
+        "used_evidence": ["孩子不愿意开口"]
+      },
+      {
+        "style": "light_suggestion",
+        "text": "同一本卡住时，换种进入方式也行。可以顺手试试奇奇学 TappReading 的精讲和跟读，今天只听不读也可以，别急着把整本完成。",
+        "used_evidence": ["还是同一本"]
+      }
+    ]
+  },
+  "demo-017": {
+    "point_id": "narration-translation-follow-reading",
+    "variants": [
+      {
+        "style": "resonance",
+        "text": "之前已经顺过，最近又不跟读，先别把目标直接加回去。可以回到以前愿意读的那本；奇奇学 TappReading 里有精讲和跟读，重新找节奏时能多一个选择。",
+        "used_evidence": ["最近又不跟读了"]
+      },
+      {
+        "style": "breakdown",
+        "text": "反复的时候，先分清是听不懂、读不动，还是单纯不想被催。前一种可以借助奇奇学 TappReading 的全英精讲和中文翻译，后两种就先把任务减量，别一股脑加练习。",
+        "used_evidence": ["最近又不跟读了，怎么办"]
+      },
+      {
+        "style": "light_suggestion",
+        "text": "以前的方法现在不灵，也不一定是谁退步了。可以看看奇奇学 TappReading 的精讲和跟读流程，挑孩子目前不排斥的那一步，先恢复一点愿意读的感觉。",
+        "used_evidence": ["谢谢大家之前的建议，最近又不跟读了"]
+      }
+    ]
+  },
+  "demo-002": {
+    "point_id": "narration-translation-follow-reading",
+    "variants": [
+      {
+        "style": "resonance",
+        "text": "自己不敢教、怕带偏，这个顾虑能理解。先别一句句盯着纠正，可以听听奇奇学 TappReading 的全英精讲，听不懂处还能看中文翻译，陪起来会轻松些。",
+        "used_evidence": ["自己也不敢教，怕把发音带偏"]
+      },
+      {
+        "style": "breakdown",
+        "text": "家长不敢开口时，不一定非要自己示范。奇奇学 TappReading 有全英精讲和跟读练习，可以让孩子先听一段、再选一句跟读，家长先陪着看理解情况就好。",
+        "used_evidence": ["自己也不敢教"]
+      },
+      {
+        "style": "light_suggestion",
+        "text": "担心自己的发音，就先别硬当领读老师。奇奇学 TappReading 的精讲和跟读可以列入备选，孩子愿意听、愿意跟着读几句，再决定要不要长期用。",
+        "used_evidence": ["怕把发音带偏"]
+      }
+    ]
+  },
+  "demo-011": {
+    "point_id": "narration-translation-follow-reading",
+    "variants": [
+      {
+        "style": "resonance",
+        "text": "愿意听但不愿意读，至少说明听这道门还开着。可以先多保留听的部分；奇奇学 TappReading 有跟读练习，状态好的时候只挑一句，不把整页都变成任务。",
+        "used_evidence": ["愿意听但不愿意读"]
+      },
+      {
+        "style": "breakdown",
+        "text": "不会读就容易急，可以先把「听熟、看明白、跟一句」分开做。奇奇学 TappReading 的精讲有中文翻译可参考，跟读时也只选一小句，别让孩子一上来就面对整页。",
+        "used_evidence": ["不会读的时候容易急"]
+      },
+      {
+        "style": "light_suggestion",
+        "text": "既然还愿意听，就先守住这点兴趣。想试工具的话，奇奇学 TappReading 的精讲和跟读可以看看，读不出来时退回精讲，不必当场较劲。",
+        "used_evidence": ["愿意听但不愿意读"]
+      }
+    ]
+  },
+  "demo-015": {
+    "point_id": "narration-translation-follow-reading",
+    "variants": [
+      {
+        "style": "resonance",
+        "text": "亲子阅读坚持不下去，先别同时盯着「跟读」和「每天完成」。能把故事听下来也算推进；奇奇学 TappReading 的全英精讲带中文翻译，开不了口的日子就先少一步。",
+        "used_evidence": ["亲子阅读坚持不下去"]
+      },
+      {
+        "style": "breakdown",
+        "text": "现在又不想跟读、又坚持不下去，两个目标一起抓容易更累。奇奇学 TappReading 可以先用精讲和翻译把意思理顺，跟读只留一句，完成比做全更重要。",
+        "used_evidence": ["牛津树不跟读", "亲子阅读坚持不下去"]
+      },
+      {
+        "style": "light_suggestion",
+        "text": "亲子阅读变成每天的拉扯，就先换个轻一点的做法。奇奇学 TappReading 的精讲和跟读可以按需选用，今天只听、明天再读一句，也算继续往前走。",
+        "used_evidence": ["亲子阅读坚持不下去"]
+      }
+    ]
+  },
+  "demo-003": {
+    "point_id": "reading-motivation-system",
+    "variants": [
+      {
+        "style": "resonance",
+        "text": "开始还可以、最近很抗拒，可能是节奏到了该调整的时候。先减到一小段；奇奇学 TappReading 的贴纸和树屋收集可以当作一点鼓励，孩子不喜欢也不用勉强。",
+        "used_evidence": ["开始还可以，最近很抗拒"]
+      },
+      {
+        "style": "breakdown",
+        "text": "刷不动时就别只加次数了，可以换成读顺熟悉的一本。奇奇学 TappReading 里阅读和任务会有宝石、贴纸奖励，把它当小反馈就行，别变成新的打卡压力。",
+        "used_evidence": ["最近很抗拒，刷不动了"]
+      },
+      {
+        "style": "light_suggestion",
+        "text": "坚持这件事光靠催确实累。可以看看奇奇学 TappReading 的宝石、贴纸和树屋收集，孩子觉得有意思就用，没兴趣就回到简单的亲子共读。",
+        "used_evidence": ["怎么坚持", "最近很抗拒"]
+      }
+    ]
+  }
+}
