@@ -24,7 +24,8 @@ def render_queue(data):
             f"- 草稿 ID：`{item['id']}`",
             f"- 原帖：{item['post_url']}（演示样例，非真实链接）",
             f"- 优先级：`{item.get('priority_score')}` / `{item.get('priority_band')}`；痛点：`{', '.join(item.get('pain_points', [item['pain_point']]))}`；状态：`{item['status']}`",
-            f"- 评分依据：{'；'.join(item.get('priority_reasons', []))}",
+            f"- 评分版本：`{item.get('scoring_version', 'unknown')}`；评分依据：{'；'.join(item.get('priority_reasons', []))}",
+            f"- 数据质量提醒：{', '.join(item.get('normalization_warnings', [])) or '无'}",
             f"- 配图：`{item['image_path']}`",
             "",
         ])

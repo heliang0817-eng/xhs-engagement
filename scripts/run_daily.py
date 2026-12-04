@@ -3,7 +3,7 @@ import json
 from datetime import date, datetime
 from pathlib import Path
 
-from discover import discover
+from discover import NO_NEW_DECISION_REASONS, build_decision, discover, prune_history
 from draft import make_drafts
 from lib.state import append_jsonl, load_json, save_json
 from report import render_report
@@ -35,11 +35,22 @@ def main():
     product_config = load_json(ROOT / "config/product_points.json", {})
     seen_path = ROOT / "state/seen_posts.json"
     history_path = ROOT / "state/post_history.json"
-    seen = set(load_json(seen_path, []))
-    history = load_json(history_path, [])
+    decisions_path = ROOT / "state/post_decisions.json"
+    seen = set() if args.force else set(load_json(seen_path, []))
+    decisions = {} if args.force else load_json(decisions_path, {})
+    history = prune_history(load_json(history_path, []), run_date, keywords)
+    if args.force:
+        history = [item for item in history if item.get("first_seen") != args.date]
     posts = load_json(ROOT / input_path, [])
-    selected, rejected = discover(posts, keywords, seen, run_date, history)
-    discovered = {"date": args.date, "selected": selected, "rejected": rejected}
+    selected, rejected = discover(posts, keywords, seen, run_date, history, decisions=decisions)
+    discovered = {
+        "date": args.date,
+        "config_version": keywords.get("version"),
+        "scoring_version": keywords.get("scoring_version"),
+        "config_snapshot": keywords,
+        "selected": selected,
+        "rejected": rejected,
+    }
     out = ROOT / "out"
     discovered_path = out / f"{args.date}-discovered.json"
     drafts_path = out / f"{args.date}-drafts.json"
@@ -52,8 +63,21 @@ def main():
     for result in results:
         append_jsonl(ROOT / "state/run_log.jsonl", {"date": args.date, "adapter": args.mode, **result})
     save_json(seen_path, sorted(seen | {item["id"] for item in selected}))
+    decisions = load_json(decisions_path, {}) if args.force else decisions
+    for item in selected:
+        decisions[item["id"]] = build_decision(item, run_date, selected=True)
+    for item in rejected:
+        if item.get("id") and item["reason"] not in NO_NEW_DECISION_REASONS:
+            decisions[item["id"]] = build_decision(item, run_date)
+    save_json(decisions_path, decisions)
     history.extend({
-        "id": item["id"], "author": item.get("author"), "title": item.get("title"), "first_seen": args.date
+        "id": item["id"],
+        "author_id": item.get("author_id"),
+        "title": item.get("title"),
+        "text": item.get("title", "") + item.get("content", ""),
+        "canonical_url": item.get("canonical_url"),
+        "content_hash": item.get("content_hash"),
+        "first_seen": args.date,
     } for item in selected)
     save_json(history_path, history)
     save_json(run_dates_path, sorted(set(run_dates + [args.date])))

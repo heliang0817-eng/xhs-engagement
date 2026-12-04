@@ -36,7 +36,9 @@ agent_created: true
 python3 scripts/discover.py --input data/sample_posts.json --date 2026-12-04 --output out/discovered.json
 ```
 
-分两层：硬门槛负责牛津树相关性、30 天窗口、ID / 同作者相似内容去重、商业与已解决排除、明确求助意图；优先级分（0-100）由求助明确度、时效、年龄 / 级别画像、评论与营销占领情况组成。同分新帖优先，同作者每批只保留最高分帖，每日上限统一在 `discover.py`。多痛点、分数和逐项理由必须进入审稿队列与日报。浏览器实时检索与离线样例使用同一输出 schema。
+分两层：硬门槛负责牛津树相关性、30 天窗口、跨日决策、稳定作者 ID 的相似内容去重、商业与已解决排除、明确求助意图；`ORT` 必须按英文单词边界匹配，复发必须同时出现复发词和当前未解决痛点。优先级分（0-100）由求助明确度、时效、画像、互动空间组成，只用于排序，不解释为质量概率；年龄与级别不得跨维度重复计分。
+
+按分数、新帖、帖子 ID 稳定排序；作者缺失不得合并为同一作者；主痛点软配额只在同一优先级分组内生效。输出结构化 `score_breakdown`、评分版本、配置快照、数据质量提醒和逐项理由。`post_decisions.json` 记录所有帖子的决定与 `next_review_at`，永久排除不重复进入，限流与同作者批次溢出次日重审。每日上限统一在 `discover.py`。浏览器实时检索与离线样例使用同一输出 schema。
 
 ## Step 3：生成评论草稿与配图
 
@@ -82,7 +84,7 @@ python3 scripts/report.py --date 2026-12-04 --discovered out/discovered.json --d
 python3 scripts/run_daily.py --sample --date 2026-12-04
 ```
 
-第二次执行应被 `state/run_dates.json` 的日期锁拦截而没有新增候选；跨日再由 `seen_posts.json` 去重。确需重跑同一日期必须显式 `--force`。演示数据全部为合成数据，不是小红书真实帖子。
+第二次执行应被 `state/run_dates.json` 的日期锁拦截而没有新增候选；跨日由 `seen_posts.json` 和 `post_decisions.json` 共同去重。确需重跑同一日期必须显式 `--force`；该操作会重建并覆盖当日审稿文件，先备份人工批准结果。演示数据全部为合成数据，不是小红书真实帖子。
 
 ## 多账号策略（只设计，不实装）
 

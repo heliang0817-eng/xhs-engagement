@@ -1,19 +1,99 @@
 import argparse
 import difflib
+import hashlib
 import json
 import re
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
+from zoneinfo import ZoneInfo
 
 from lib.state import load_json, save_json
 
 ROOT = Path(__file__).resolve().parents[1]
+RETRYABLE_REASONS = {"invalid_date", "invalid_record", "same_author_batch", "daily_review_limit"}
+NO_NEW_DECISION_REASONS = {"already_seen", "already_decided", "deferred_until_review"}
 
 
-def normalize_post(post, run_date):
+def text_value(value):
+    if value is None:
+        return ""
+    return value if isinstance(value, str) else str(value)
+
+
+def normalized_count(value):
+    if value is None or value == "":
+        return None, False
+    if isinstance(value, bool):
+        return None, True
+    if isinstance(value, (int, float)):
+        return (int(value), False) if value >= 0 else (None, True)
+    raw = str(value).strip().replace(",", "")
+    if raw.isdigit():
+        return int(raw), False
+    match = re.fullmatch(r"(\d+(?:\.\d+)?)\s*万", raw)
+    if match:
+        return int(float(match.group(1)) * 10000), False
+    return None, True
+
+
+def parse_published_at(value, run_date, timezone_name):
+    raw = text_value(value).strip()
+    if not raw:
+        raise ValueError("missing published_at")
+    relative = {"今天": 0, "昨天": 1, "前天": 2, "刚刚": 0}
+    if raw in relative:
+        return run_date - timedelta(days=relative[raw])
+    match = re.fullmatch(r"(\d+)\s*(天|小时|分钟)前", raw)
+    if match:
+        amount, unit = int(match.group(1)), match.group(2)
+        return run_date - timedelta(days=amount if unit == "天" else 0)
+    chinese_date = re.fullmatch(r"(\d{4})年(\d{1,2})月(\d{1,2})日", raw)
+    if chinese_date:
+        raw = "-".join(chinese_date.groups())
+    raw = raw.replace("/", "-")
+    try:
+        return date.fromisoformat(raw)
+    except ValueError:
+        pass
+    try:
+        parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        if parsed.tzinfo:
+            parsed = parsed.astimezone(ZoneInfo(timezone_name))
+        return parsed.date()
+    except ValueError as exc:
+        raise ValueError(f"unsupported published_at: {raw}") from exc
+
+
+def normalize_post(post, run_date, config):
+    if not isinstance(post, dict):
+        raise ValueError("post must be an object")
     item = dict(post)
-    if "days_ago" in item:
-        item["published_at"] = (run_date - timedelta(days=int(item["days_ago"]))).isoformat()
+    item["id"] = text_value(item.get("id")).strip()
+    item["title"] = text_value(item.get("title"))
+    item["content"] = text_value(item.get("content"))
+    item["author"] = text_value(item.get("author")).strip() or "unknown"
+    item["author_id"] = text_value(item.get("author_id")).strip() or None
+    item["url"] = text_value(item.get("url"))
+    warnings = []
+    if not item.get("author_id"):
+        warnings.append("missing_stable_author_id")
+    for field in ("comment_count", "marketing_comment_count"):
+        item[field], invalid = normalized_count(item.get(field))
+        if invalid:
+            warnings.append(f"invalid_{field}")
+        elif item[field] is None:
+            warnings.append(f"missing_{field}")
+    if not item.get("published_at") and item.get("days_ago") is not None:
+        try:
+            item["published_at"] = (run_date - timedelta(days=int(item["days_ago"]))).isoformat()
+            warnings.append("days_ago_fallback")
+        except (TypeError, ValueError) as exc:
+            raise ValueError("invalid days_ago") from exc
+    item["published_at"] = parse_published_at(
+        item.get("published_at"), run_date, config.get("timezone", "Asia/Shanghai")
+    ).isoformat()
+    item["normalization_warnings"] = warnings
     return item
 
 
@@ -23,26 +103,32 @@ def detect_pain_points(text, rules):
 
 
 def extract_audience(text):
-    age_match = re.search(r"(?<!\d)(\d{1,2})\s*岁", text)
+    age_match = re.search(r"(?<!\d)(\d{1,2})\s*(?:周岁|岁)", text)
+    age = int(age_match.group(1)) if age_match else None
+    if age is not None and not 0 < age <= 18:
+        age = None
     level_match = re.search(r"(?:level|l|级别|第)?\s*(\d{1,2})\s*(?:级|阶)", text, re.I)
     if not level_match:
         level_match = re.search(r"\b(?:level|l)\s*(\d{1,2})\b", text, re.I)
-    return {
-        "child_age": int(age_match.group(1)) if age_match else None,
-        "book_level": int(level_match.group(1)) if level_match else None,
-        "zero_based": "零基础" in text,
-    }
+    level = int(level_match.group(1)) if level_match else None
+    if level is not None and not 1 <= level <= 30:
+        level = None
+    return {"child_age": age, "book_level": level}
+
+
+def normalized_text(text):
+    return re.sub(r"[\s\W_]+", "", text.lower())
 
 
 def normalized_title(text):
-    text = re.sub(r"[\s\W_]+", "", text.lower())
+    text = normalized_text(text)
     for word in ["牛津树", "牛津阅读树", "求助", "怎么办", "请问"]:
         text = text.replace(word, "")
     return text
 
 
-def title_similarity(left, right):
-    left, right = normalized_title(left), normalized_title(right)
+def text_similarity(left, right, normalizer=normalized_text):
+    left, right = normalizer(left), normalizer(right)
     if not left or not right:
         return 0.0
     if left == right:
@@ -55,30 +141,79 @@ def title_similarity(left, right):
     return max(bigram_score, sequence_score)
 
 
+def title_similarity(left, right):
+    return text_similarity(left, right, normalized_title)
+
+
+def content_hash(post):
+    value = normalized_text(text_value(post.get("title")) + text_value(post.get("content")))
+    return hashlib.sha256(value.encode("utf-8")).hexdigest() if value else ""
+
+
+def canonical_url(value):
+    try:
+        parsed = urlsplit(text_value(value).strip())
+        return urlunsplit((parsed.scheme.lower(), parsed.netloc.lower(), parsed.path.rstrip("/"), "", ""))
+    except ValueError:
+        return ""
+
+
+def is_relevant(text, config):
+    if any(term.lower() in text for term in config.get("required_terms", [])):
+        return True
+    return any(
+        re.search(rf"(?<![A-Za-z]){re.escape(term)}(?![A-Za-z])", text, re.I)
+        for term in config.get("required_word_terms", [])
+    )
+
+
+def is_reopened(text, config):
+    return any(re.search(pattern, text, re.I) for pattern in config.get("reopened_patterns", []))
+
+
 def reject(post_id, reason, detail=""):
     return None, {"id": post_id, "reason": reason, "detail": detail}
 
 
-def classify_post(raw_post, config, seen_ids, run_date, history=None):
-    post = normalize_post(raw_post, run_date)
-    text = (post.get("title", "") + " " + post.get("content", "")).lower()
-    post_id = str(post.get("id", ""))
-    if not post_id:
+def prior_decision_rejection(post_id, decisions, run_date):
+    decision = (decisions or {}).get(post_id)
+    if not decision:
+        return None
+    next_review = decision.get("next_review_at")
+    if next_review:
+        try:
+            if run_date >= date.fromisoformat(next_review):
+                return None
+            return reject(post_id, "deferred_until_review", f"next_review_at={next_review}")
+        except ValueError:
+            pass
+    return reject(post_id, "already_decided", f"decision={decision.get('decision', 'unknown')}")
+
+
+def classify_post(raw_post, config, seen_ids, run_date, history=None, decisions=None):
+    raw_id = text_value(raw_post.get("id")).strip() if isinstance(raw_post, dict) else ""
+    if not raw_id:
         return reject("", "missing_id")
-    if post_id in seen_ids:
-        return reject(post_id, "already_seen")
-    if not any(term.lower() in text for term in config["required_terms"]):
-        return reject(post_id, "not_oxford_reading_tree")
+    if raw_id in seen_ids:
+        return reject(raw_id, "already_seen")
+    prior = prior_decision_rejection(raw_id, decisions, run_date)
+    if prior:
+        return prior
     try:
-        published = datetime.strptime(post["published_at"], "%Y-%m-%d").date()
-    except (KeyError, ValueError):
-        return reject(post_id, "invalid_date")
+        post = normalize_post(raw_post, run_date, config)
+    except (TypeError, ValueError) as exc:
+        return reject(raw_id, "invalid_date" if isinstance(raw_post, dict) else "invalid_record", str(exc))
+    post_id = post["id"]
+    text = (post["title"] + " " + post["content"]).lower()
+    if not is_relevant(text, config):
+        return reject(post_id, "not_oxford_reading_tree")
+    published = date.fromisoformat(post["published_at"])
     age_days = (run_date - published).days
     if age_days < 0 or age_days > int(config["window_days"]):
         return reject(post_id, "outside_30_day_window", f"age_days={age_days}")
     if any(term.lower() in text for term in config["commercial_exclude_terms"]):
         return reject(post_id, "excluded_commercial")
-    reopened = any(term in text for term in config["reopened_terms"])
+    reopened = is_reopened(text, config)
     if any(term.lower() in text for term in config["resolved_terms"]) and not reopened:
         return reject(post_id, "excluded_resolved")
 
@@ -89,12 +224,23 @@ def classify_post(raw_post, config, seen_ids, run_date, history=None):
     if not help_hits or (not explicit_hits and not has_question):
         return reject(post_id, "weak_help_intent", "没有明确求助动作或问题句")
 
-    author = post.get("author") or "unknown"
-    for old in history or []:
-        if old.get("author") == author and old.get("id") != post_id:
-            similarity = title_similarity(post.get("title", ""), old.get("title", ""))
-            if similarity >= float(config["duplicate_title_threshold"]):
-                return reject(post_id, "duplicate_author_content", f"similar_to={old.get('id')}, score={similarity:.2f}")
+    author_id = post.get("author_id")
+    current_hash = content_hash(post)
+    current_url = canonical_url(post.get("url"))
+    if author_id:
+        for old in history or []:
+            if old.get("author_id") != author_id or old.get("id") == post_id:
+                continue
+            if current_url and current_url == old.get("canonical_url"):
+                return reject(post_id, "duplicate_author_content", f"same_url={old.get('id')}")
+            if current_hash and current_hash == old.get("content_hash"):
+                return reject(post_id, "duplicate_author_content", f"same_content={old.get('id')}")
+            title_score = title_similarity(post["title"], old.get("title", ""))
+            content_score = text_similarity(post["title"] + post["content"], old.get("text", ""))
+            if (title_score >= float(config["duplicate_title_threshold"])
+                    and content_score >= float(config["duplicate_content_threshold"])):
+                detail = f"similar_to={old.get('id')}, title={title_score:.2f}, content={content_score:.2f}"
+                return reject(post_id, "duplicate_author_content", detail)
 
     post.update({
         "help_hits": help_hits,
@@ -103,102 +249,182 @@ def classify_post(raw_post, config, seen_ids, run_date, history=None):
         "pain_point": pain_points[0],
         "age_days": age_days,
         "reopened": reopened,
-        "author": author,
+        "content_hash": current_hash,
+        "canonical_url": current_url,
         **extract_audience(text),
     })
-    post["priority_score"], post["priority_band"], post["priority_reasons"] = priority_score(post, config)
-    post["selection_reason"] = "通过硬门槛；按求助明确度、时效、画像和互动空间排序"
+    scored = priority_score(post, config)
+    post["priority_score"] = scored["score"]
+    post["priority_band"] = scored["band"]
+    post["priority_reasons"] = scored["reasons"]
+    post["score_breakdown"] = scored["breakdown"]
+    post["scoring_version"] = config.get("scoring_version", "unversioned")
+    post["selection_reason"] = "通过硬门槛；优先级仅用于排序，不代表质量概率"
     return post, None
 
 
 def priority_score(post, config):
-    reasons = []
+    clarity_factors = []
     clarity = 0
     if post["explicit_help_hits"]:
         clarity += 10
-        reasons.append("明确求助 +10")
+        clarity_factors.append("明确求助 +10")
     real_pains = [p for p in post["pain_points"] if p != "general"]
     if real_pains:
         points = min(10, len(real_pains) * 5)
         clarity += points
-        reasons.append(f"{len(real_pains)} 个痛点 +{points}")
-    if post.get("child_age") is not None:
-        clarity += 5
-        reasons.append("有年龄信息 +5")
-    if post.get("book_level") is not None:
-        clarity += 5
-        reasons.append("有级别信息 +5")
+        clarity_factors.append(f"{len(real_pains)} 个痛点 +{points}")
+    text = (post.get("title", "") + post.get("content", "")).lower()
+    context_hits = [term for term in config.get("context_terms", []) if term.lower() in text]
+    if context_hits:
+        points = min(10, len(context_hits) * 5)
+        clarity += points
+        clarity_factors.append(f"具体阅读情境 {len(context_hits)} 项 +{points}")
 
     freshness = next((band["points"] for band in config["freshness_bands"] if post["age_days"] <= band["max_days"]), 0)
-    reasons.append(f"{post['age_days']} 天前 +{freshness}")
+    freshness_factors = [f"{post['age_days']} 天前 +{freshness}"]
 
-    fit = 0
+    fit, fit_factors = 0, []
     age = post.get("child_age")
     minimum_age, maximum_age = config["target_age_range"]
     if age is None:
         fit += 5
+        fit_factors.append("年龄缺失，中性分 +5")
     elif minimum_age <= age <= maximum_age:
         fit += 10
-        reasons.append("年龄在目标范围 +10")
+        fit_factors.append("年龄在目标范围 +10")
+    else:
+        fit_factors.append("年龄不在目标范围 +0")
     if post.get("book_level") is not None:
         fit += 5
-    text = (post.get("title", "") + post.get("content", "")).lower()
+        fit_factors.append("有级别信息 +5")
+    else:
+        fit_factors.append("级别缺失 +0")
     if any(term.lower() in text for term in config["target_terms"]):
         fit += 5
-        reasons.append("阅读场景匹配 +5")
+        fit_factors.append("阅读场景匹配 +5")
+    else:
+        fit_factors.append("未命中目标阅读场景 +0")
 
-    opportunity = 0
+    opportunity, opportunity_factors = 0, []
     comments = post.get("comment_count")
     if comments is None:
         opportunity += 8
+        opportunity_factors.append("评论数缺失，中性分 +8")
     elif comments <= 5:
         opportunity += 15
-        reasons.append("评论较少 +15")
+        opportunity_factors.append("评论较少 +15")
     elif comments <= 20:
         opportunity += 10
-        reasons.append("评论适中 +10")
+        opportunity_factors.append("评论适中 +10")
     else:
         opportunity += 5
-        reasons.append("评论较多 +5")
+        opportunity_factors.append("评论较多 +5")
     marketing = post.get("marketing_comment_count")
     if marketing is None:
         opportunity += 5
+        opportunity_factors.append("营销评论数缺失，中性分 +5")
     elif marketing == 0:
         opportunity += 10
-        reasons.append("未见营销占领 +10")
+        opportunity_factors.append("未见营销占领 +10")
     elif marketing <= 2:
         opportunity += 6
+        opportunity_factors.append("营销评论较少 +6")
     else:
-        reasons.append("营销评论较多 +0")
+        opportunity_factors.append("营销评论较多 +0")
 
-    score = max(0, min(100, clarity + freshness + fit + opportunity))
-    band = "A" if score >= 70 else "B" if score >= 50 else "C"
-    return score, band, reasons
+    breakdown = {
+        "clarity": {"score": clarity, "max": 30, "factors": clarity_factors},
+        "freshness": {"score": freshness, "max": 25, "factors": freshness_factors},
+        "fit": {"score": fit, "max": 20, "factors": fit_factors},
+        "opportunity": {"score": opportunity, "max": 25, "factors": opportunity_factors},
+    }
+    score = max(0, min(100, sum(item["score"] for item in breakdown.values())))
+    band = next(
+        (name for name, threshold in sorted(config.get("priority_bands", {"A": 70, "B": 50, "C": 0}).items(), key=lambda item: -item[1]) if score >= threshold),
+        "C",
+    )
+    reasons = [f"{name}: {factor}" for name, item in breakdown.items() for factor in item["factors"]]
+    return {"score": score, "band": band, "reasons": reasons, "breakdown": breakdown}
 
 
-def discover(posts, config, seen_ids, run_date, history=None, limit=None):
+def apply_soft_diversity(posts, config):
+    cap = int(config.get("primary_pain_soft_cap", 0))
+    if cap <= 0:
+        return posts
+    result = []
+    bands = list(dict.fromkeys(post.get("priority_band", "C") for post in posts))
+    for band in bands:
+        counts, diverse, deferred = {}, [], []
+        for post in (item for item in posts if item.get("priority_band", "C") == band):
+            primary = post.get("pain_point", "general")
+            if counts.get(primary, 0) < cap:
+                diverse.append(post)
+                counts[primary] = counts.get(primary, 0) + 1
+            else:
+                deferred.append(post)
+        result.extend(diverse + deferred)
+    return result
+
+
+def discover(posts, config, seen_ids, run_date, history=None, limit=None, decisions=None):
     selected, rejected = [], []
     for raw in posts:
-        chosen, rejected_item = classify_post(raw, config, seen_ids, run_date, history)
+        chosen, rejected_item = classify_post(raw, config, seen_ids, run_date, history, decisions)
         if chosen:
             selected.append(chosen)
         if rejected_item:
             rejected.append(rejected_item)
 
-    selected.sort(key=lambda item: (item["priority_score"], item["published_at"]), reverse=True)
-    author_count = {}
-    unique = []
+    selected.sort(key=lambda item: (
+        -item["priority_score"],
+        -date.fromisoformat(item["published_at"]).toordinal(),
+        item["id"],
+    ))
+    author_count, unique = {}, []
     for post in selected:
-        author = post.get("author", "unknown")
-        author_count[author] = author_count.get(author, 0) + 1
-        if author_count[author] > int(config.get("same_author_batch_limit", 1)):
-            rejected.append({"id": post["id"], "reason": "same_author_batch", "detail": "同批次只保留该作者最高分帖"})
-        else:
-            unique.append(post)
+        author_id = post.get("author_id")
+        if author_id:
+            author_count[author_id] = author_count.get(author_id, 0) + 1
+            if author_count[author_id] > int(config.get("same_author_batch_limit", 1)):
+                rejected.append({"id": post["id"], "reason": "same_author_batch", "detail": "同批次只保留该作者最高分帖；次日可重审"})
+                continue
+        unique.append(post)
 
+    unique = apply_soft_diversity(unique, config)
     limit = int(config.get("daily_review_limit", 8) if limit is None else limit)
-    rejected.extend({"id": item["id"], "reason": "daily_review_limit"} for item in unique[limit:])
+    for index, post in enumerate(unique, 1):
+        post["selection_rank"] = index
+    rejected.extend({
+        "id": item["id"],
+        "reason": "daily_review_limit",
+        "detail": f"score={item['priority_score']}, band={item['priority_band']}；次日可重审",
+    } for item in unique[limit:])
     return unique[:limit], rejected
+
+
+def build_decision(item, run_date, selected=False):
+    reason = "selected" if selected else item["reason"]
+    retryable = reason in RETRYABLE_REASONS
+    if reason == "outside_30_day_window" and "age_days=-" in item.get("detail", ""):
+        retryable = True
+    return {
+        "decision": reason,
+        "decided_at": run_date.isoformat(),
+        "next_review_at": (run_date + timedelta(days=1)).isoformat() if retryable else None,
+    }
+
+
+def prune_history(history, run_date, config):
+    cutoff = run_date - timedelta(days=int(config.get("history_days", 60)))
+    kept = []
+    for item in history:
+        try:
+            if date.fromisoformat(item.get("first_seen", "")) >= cutoff:
+                kept.append(item)
+        except (TypeError, ValueError):
+            continue
+    return kept
 
 
 def main():
@@ -210,10 +436,18 @@ def main():
     run_date = datetime.strptime(args.date, "%Y-%m-%d").date()
     config = load_json(ROOT / "config/keywords.json", {})
     seen = set(load_json(ROOT / "state/seen_posts.json", []))
-    history = load_json(ROOT / "state/post_history.json", [])
+    history = prune_history(load_json(ROOT / "state/post_history.json", []), run_date, config)
+    decisions = load_json(ROOT / "state/post_decisions.json", {})
     posts = load_json(ROOT / args.input, [])
-    selected, rejected = discover(posts, config, seen, run_date, history)
-    save_json(ROOT / args.output, {"date": args.date, "selected": selected, "rejected": rejected})
+    selected, rejected = discover(posts, config, seen, run_date, history, decisions=decisions)
+    save_json(ROOT / args.output, {
+        "date": args.date,
+        "config_version": config.get("version"),
+        "scoring_version": config.get("scoring_version"),
+        "config_snapshot": config,
+        "selected": selected,
+        "rejected": rejected,
+    })
     print(json.dumps({"selected": len(selected), "rejected": len(rejected)}, ensure_ascii=False))
 
 

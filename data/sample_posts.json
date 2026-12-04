@@ -1,5 +1,5 @@
 [
-  {"id":"demo-001","title":"牛津树不跟读怎么办，求助","content":"孩子翻到这一级就不开口，我该怎么陪？","days_ago":3,"author":"合成样例A","url":"https://example.invalid/demo-001","comment_count":3,"marketing_comment_count":0},
+  {"id":"demo-001","title":"牛津树不跟读怎么办，求助","content":"孩子翻到这一级就不开口，我该怎么陪？","days_ago":3,"author_id":"sample-a","author":"合成样例A","url":"https://example.invalid/demo-001","comment_count":3,"marketing_comment_count":0},
   {"id":"demo-002","title":"读牛津树发音总是不准","content":"求助，自己也不敢教，怕把发音带偏。","days_ago":7,"author":"合成样例B","url":"https://example.invalid/demo-002","comment_count":8,"marketing_comment_count":1},
   {"id":"demo-003","title":"牛津树读不下去，怎么坚持","content":"开始还可以，最近很抗拒，刷不动了。","days_ago":15,"author":"合成样例C","url":"https://example.invalid/demo-003","comment_count":12,"marketing_comment_count":2},
   {"id":"demo-004","title":"牛津树不跟读求助","content":"这是一条超过时间窗口的旧帖。","days_ago":40,"author":"合成样例D","url":"https://example.invalid/demo-004"},
@@ -11,7 +11,7 @@
   {"id":"demo-010","title":"牛津树怎么买","content":"只问版本和购买，没有阅读困难。","days_ago":4,"author":"合成样例J","url":"https://example.invalid/demo-010"},
   {"id":"demo-011","title":"牛津树不开口，求助","content":"愿意听但不愿意读，不会读的时候容易急。","days_ago":12,"author":"合成样例K","url":"https://example.invalid/demo-011","comment_count":6,"marketing_comment_count":1},
   {"id":"demo-012","title":"牛津树读不下去，求助","content":"刚好在窗口边界，想听听大家怎么安排节奏。","days_ago":30,"author":"合成样例L","url":"https://example.invalid/demo-012","comment_count":18,"marketing_comment_count":3},
-  {"id":"demo-013","title":"牛津树不跟读怎么求助","content":"还是同一本，孩子不愿意开口。","days_ago":2,"author":"合成样例A","url":"https://example.invalid/demo-013","comment_count":1,"marketing_comment_count":0},
+  {"id":"demo-013","title":"牛津树不跟读怎么求助","content":"还是同一本，孩子不愿意开口。","days_ago":2,"author_id":"sample-a","author":"合成样例A","url":"https://example.invalid/demo-013","comment_count":1,"marketing_comment_count":0},
   {"id":"demo-014","title":"5 岁牛津树 Level 2 不跟读，求助","content":"英语启蒙零基础，孩子 5 岁，Level 2 每页都不开口，怎么办？","days_ago":2,"author":"合成样例M","url":"https://example.invalid/demo-014","comment_count":4,"marketing_comment_count":0},
   {"id":"demo-015","title":"牛津树不跟读，怎么办","content":"亲子阅读坚持不下去，想求建议。","days_ago":4,"author":"合成样例N","url":"https://example.invalid/demo-015","comment_count":30,"marketing_comment_count":8},
   {"id":"demo-016","title":"牛津树不跟读求助","content":"这是一条未来日期异常帖。","days_ago":-1,"author":"合成样例O","url":"https://example.invalid/demo-016"},
