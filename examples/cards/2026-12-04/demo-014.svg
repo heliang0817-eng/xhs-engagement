@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">
+<rect width="1080" height="1080" rx="48" fill="#FFF8ED"/>
+<text x="100" y="130" font-size="30" fill="#7A7067">牛津树阅读 · 家长自查卡</text>
+<text x="100" y="240" font-size="64" font-weight="600" fill="#292724">开口卡点自查</text>
+<line x1="100" y1="290" x2="980" y2="290" stroke="#E8DCCB" stroke-width="2"/>
+<circle cx="150" cy="390" r="34" fill="#D95F43"/><text x="150" y="402" text-anchor="middle" font-size="36" fill="#FFFFFF">1</text><text x="220" y="402" font-size="38" fill="#292724">先听熟，再邀请开口</text><circle cx="150" cy="540" r="34" fill="#D95F43"/><text x="150" y="552" text-anchor="middle" font-size="36" fill="#FFFFFF">2</text><text x="220" y="552" font-size="38" fill="#292724">从一句开始，不强迫整页</text><circle cx="150" cy="690" r="34" fill="#D95F43"/><text x="150" y="702" text-anchor="middle" font-size="36" fill="#FFFFFF">3</text><text x="220" y="702" font-size="38" fill="#292724">保留不跟读的选择</text>
+<text x="100" y="920" font-size="28" fill="#7A7067">先解决具体困难，再决定是否需要工具</text>
+<text x="100" y="990" font-size="24" fill="#9B9187">合成样例演示 · 非真实用户反馈 · 2026-12-04</text>
+</svg>

@@ -1,7 +1,6 @@
 {
   "dry_run": true,
   "send_adapter": "dry_run",
-  "daily_review_limit": 8,
   "daily_external_post_limit": 0,
   "minimum_interval_minutes": 30,
   "styles": ["resonance", "breakdown", "light_suggestion"],

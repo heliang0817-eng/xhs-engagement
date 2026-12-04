@@ -20,7 +20,8 @@ def external_sent_on(run_date):
 def render_report(run_date, discovered, drafts_data, adapter_results=None):
     drafts = drafts_data.get("drafts", [])
     rejected = Counter(item["reason"] for item in discovered.get("rejected", []))
-    pains = Counter(item["pain_point"] for item in drafts)
+    pains = Counter(pain for item in drafts for pain in item.get("pain_points", [item["pain_point"]]))
+    bands = Counter(item.get("priority_band", "unknown") for item in drafts)
     sent = external_sent_on(run_date)
     lines = [
         f"# 每日总结｜{run_date}",
@@ -31,6 +32,7 @@ def render_report(run_date, discovered, drafts_data, adapter_results=None):
         "",
         f"- 新增候选：{len(discovered.get('selected', []))}",
         f"- 评论草稿：{len(drafts)}（每帖 3 种口吻）",
+        f"- 优先级分布：{dict(sorted(bands.items()))}",
         f"- 待人工审：{sum(x['status'] == 'pending_review' for x in drafts)}",
         f"- 已人工批准：{sum(x['status'] == 'approved' for x in drafts)}",
         f"- 风险阻断：{sum(x['status'] == 'blocked' for x in drafts)}",
@@ -47,7 +49,8 @@ def render_report(run_date, discovered, drafts_data, adapter_results=None):
         variant = item["variants"][item["selected_variant"]]
         lines.extend([
             f"### {item['post_title']}",
-            f"- 状态：{item['status']}；痛点：{item['pain_point']}",
+            f"- 状态：{item['status']}；优先级：{item.get('priority_score')} / {item.get('priority_band')}；痛点：{', '.join(item.get('pain_points', [item['pain_point']]))}",
+            f"- 评分依据：{'；'.join(item.get('priority_reasons', []))}",
             f"- 默认评论：{variant['text']}",
             f"- 配图：{item['image_path']}",
             "",

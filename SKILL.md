@@ -36,7 +36,7 @@ agent_created: true
 python3 scripts/discover.py --input data/sample_posts.json --date 2026-12-04 --output out/discovered.json
 ```
 
-规则：必须有牛津树相关词；发布时间在 30 天内；排除广告、转让、已解决和已处理帖；按求助强度打分；标注痛点与筛选理由。浏览器实时检索与离线样例使用同一输出 schema。
+分两层：硬门槛负责牛津树相关性、30 天窗口、ID / 同作者相似内容去重、商业与已解决排除、明确求助意图；优先级分（0-100）由求助明确度、时效、年龄 / 级别画像、评论与营销占领情况组成。同分新帖优先，同作者每批只保留最高分帖，每日上限统一在 `discover.py`。多痛点、分数和逐项理由必须进入审稿队列与日报。浏览器实时检索与离线样例使用同一输出 schema。
 
 ## Step 3：生成评论草稿与配图
 
@@ -82,7 +82,7 @@ python3 scripts/report.py --date 2026-12-04 --discovered out/discovered.json --d
 python3 scripts/run_daily.py --sample --date 2026-12-04
 ```
 
-第二次执行应因 `state/seen_posts.json` 去重而没有新增候选，证明幂等。演示数据全部为合成数据，不是小红书真实帖子。
+第二次执行应被 `state/run_dates.json` 的日期锁拦截而没有新增候选；跨日再由 `seen_posts.json` 去重。确需重跑同一日期必须显式 `--force`。演示数据全部为合成数据，不是小红书真实帖子。
 
 ## 多账号策略（只设计，不实装）
 

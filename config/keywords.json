@@ -1,12 +1,27 @@
 {
-  "required_terms": ["牛津树", "Oxford Reading Tree", "ORT"],
-  "help_terms": ["求助", "怎么办", "不跟读", "不开口", "读不下去", "刷不动", "发音", "纠音", "抗拒", "坚持不下去", "不会读", "卡住"],
-  "exclude_terms": ["团购", "转让", "闲置", "卖书", "代理", "加微信", "课程顾问", "已解决", "谢谢大家"],
+  "version": 2,
+  "required_terms": ["牛津树", "牛津阅读树", "Oxford Reading Tree", "ORT"],
+  "help_terms": ["求助", "怎么办", "不跟读", "不开口", "读不下去", "刷不动", "发音", "纠音", "抗拒", "坚持不下去", "不会读", "卡住", "求建议", "请问"],
+  "explicit_help_terms": ["求助", "怎么办", "求建议", "请问", "有没有办法", "如何"],
+  "question_markers": ["?", "？", "怎么", "如何"],
+  "commercial_exclude_terms": ["团购", "转让", "闲置", "卖书", "代理", "加微信", "课程顾问", "价格表"],
+  "resolved_terms": ["已解决", "谢谢大家"],
+  "reopened_terms": ["又", "再次", "还是", "重新"],
   "window_days": 30,
-  "minimum_score": 2,
+  "target_age_range": [3, 10],
+  "target_terms": ["英语启蒙", "分级阅读", "亲子阅读"],
   "pain_rules": {
     "pronunciation": ["发音", "纠音", "读不准"],
     "follow_reading": ["不跟读", "不开口", "不会读"],
     "persistence": ["抗拒", "坚持不下去", "读不下去", "刷不动", "卡住"]
-  }
+  },
+  "freshness_bands": [
+    {"max_days": 3, "points": 25},
+    {"max_days": 7, "points": 20},
+    {"max_days": 14, "points": 15},
+    {"max_days": 30, "points": 8}
+  ],
+  "same_author_batch_limit": 1,
+  "duplicate_title_threshold": 0.75,
+  "daily_review_limit": 8
 }

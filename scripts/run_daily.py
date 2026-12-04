@@ -19,21 +19,26 @@ def main():
     parser.add_argument("--input")
     parser.add_argument("--date", default=date.today().isoformat())
     parser.add_argument("--mode", default="dry_run", choices=["dry_run", "manual", "browser"])
+    parser.add_argument("--force", action="store_true", help="显式重跑已有日期；默认同一天只生成一个批次")
     args = parser.parse_args()
     if not args.sample and not args.input:
         parser.error("提供 --sample 或 --input；本工具不会伪造实时检索")
     run_date = datetime.strptime(args.date, "%Y-%m-%d").date()
     input_path = "data/sample_posts.json" if args.sample else args.input
+    run_dates_path = ROOT / "state/run_dates.json"
+    run_dates = load_json(run_dates_path, [])
+    if args.date in run_dates and not args.force:
+        print(json.dumps({"date": args.date, "already_ran": True, "new_candidates": 0, "external_posted": 0}, ensure_ascii=False))
+        return
     keywords = load_json(ROOT / "config/keywords.json", {})
     strategy = load_json(ROOT / "config/strategy.json", {})
     product_config = load_json(ROOT / "config/product_points.json", {})
     seen_path = ROOT / "state/seen_posts.json"
+    history_path = ROOT / "state/post_history.json"
     seen = set(load_json(seen_path, []))
+    history = load_json(history_path, [])
     posts = load_json(ROOT / input_path, [])
-    selected, rejected = discover(posts, keywords, seen, run_date)
-    limit = int(strategy.get("daily_review_limit", 8))
-    rejected.extend({"id": item["id"], "reason": "daily_review_limit"} for item in selected[limit:])
-    selected = selected[:limit]
+    selected, rejected = discover(posts, keywords, seen, run_date, history)
     discovered = {"date": args.date, "selected": selected, "rejected": rejected}
     out = ROOT / "out"
     discovered_path = out / f"{args.date}-discovered.json"
@@ -47,6 +52,11 @@ def main():
     for result in results:
         append_jsonl(ROOT / "state/run_log.jsonl", {"date": args.date, "adapter": args.mode, **result})
     save_json(seen_path, sorted(seen | {item["id"] for item in selected}))
+    history.extend({
+        "id": item["id"], "author": item.get("author"), "title": item.get("title"), "first_seen": args.date
+    } for item in selected)
+    save_json(history_path, history)
+    save_json(run_dates_path, sorted(set(run_dates + [args.date])))
     review_path = out / f"{args.date}-review.md"
     report_path = out / f"{args.date}-report.md"
     review_path.write_text(render_queue(drafts_data), encoding="utf-8")
