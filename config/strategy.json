@@ -7,5 +7,14 @@
   "styles": ["resonance", "breakdown", "light_suggestion"],
   "allow_personal_experience_claims": false,
   "stop_on": ["captcha", "risk_warning", "comment_invisible", "account_abnormal"],
-  "banned_terms": ["保证", "包会", "提分", "逆袭", "百分百", "亲测有效", "加微信", "私信我", "最低价", "我家娃用", "两周从"]
+  "banned_terms": ["保证", "包会", "提分", "逆袭", "百分百", "亲测有效", "加微信", "私信我", "最低价", "我家娃用", "两周从"],
+  "browser": {
+    "headless": false,
+    "auto_submit": false,
+    "selectors": {
+      "comment_input": "",
+      "submit_button": "",
+      "image_input": ""
+    }
+  }
 }

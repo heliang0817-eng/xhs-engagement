@@ -54,12 +54,19 @@ python3 scripts/review_queue.py --input out/drafts.json --output out/review.md
 
 逐条检查：帖子是否仍是真实求助、评论是否回应原帖、产品点是否有证据、是否像广告、配图是否合规。人工选择口吻并记录 approve / reject；不批量自动批准。
 
-## Step 5：发送闸门
+## Step 5：账号配置与发送闸门
 
-- `DryRunAdapter`：只记录「未外发」，默认。
-- `ManualAdapter`：仅接收人工 approved 项，生成手动发布清单。
-- `BrowserAdapter`：占位，不实现自动直发；不得用于绕过验证码、频控或平台限制。
-- 遇到验证码、异常提示、评论不可见或账号风控信号：立即停止并记录。
+```bash
+python3 scripts/accounts.py add --id main --label 主账号 --daily-limit 1
+python3 scripts/review_queue.py --input out/2026-12-04-drafts.json --output out/review.md --approve draft-demo-001
+python3 scripts/send_comments.py --drafts out/2026-12-04-drafts.json --account main --mode dry_run
+```
+
+- 账号元数据保存在被 Git 忽略的 `config/accounts.local.json`；登录态由 `xhs_auth.py` 人工扫码保存到 `secrets/`。
+- `dry_run`：默认，只记录「未外发」。
+- `manual`：仅接收人工 approved 项，生成手动发布清单。
+- `browser`：可选 Playwright 半自动实现，需显式选账号、启用账号、通过额度 / 冷却 / 间隔检查并加 `--confirm`。选择器必须实测校准；默认只填入，由人点击发送。
+- 全局真实外发上限默认 0；遇到验证码、异常提示、评论不可见或账号风控信号：立即停止、记录并冷却账号。不得绕过验证码或频控。
 
 ## Step 6：每日总结与反馈回流
 

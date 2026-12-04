@@ -4,14 +4,16 @@
 
 ## 设计哲学
 
-AI 负责规模化，人负责事实、分寸与账号安全。小红书没有为本项目提供公开评论 API，因此默认不真实外发；不实现验证码绕过、设备伪装或矩阵账号风控规避。真实账号只保留人工确认后的手动发布路径。
+AI 负责规模化，人负责事实、分寸与账号安全。小红书没有为本项目提供公开评论 API，因此默认不真实外发；不实现验证码绕过、设备伪装或矩阵账号风控规避。真实账号必须经过本地配置、人工审稿、指定账号和显式确认，浏览器模式默认由人最终点击发送。
 
 ## 已实现
 
 - 近 30 天过滤、牛津树相关性、求助意图评分、广告 / 已解决排除、跨日去重
 - 每帖 3 种口吻；未验证产品卖点不进入评论；禁用词与虚构经历检查
 - 按痛点生成 SVG 信息卡，真实发布前人工检查并导出 PNG
-- dry-run / manual 两种适配器，BrowserAdapter 仅保留明确边界
+- dry-run / manual / browser 三种适配器；浏览器默认填入后由人点发送
+- 本地账号池：添加、启停、健康度、每日额度、冷却期、登录态引用
+- 人工审后指定账号发送：仅处理 approved 草稿，校验全局 / 账号额度与最小间隔
 - 待确认队列、日报、淘汰原因、反馈回流入口
 - 多账号池 schema 与策略说明，不实装矩阵轮换
 
@@ -78,9 +80,31 @@ python3 scripts/run_daily.py --sample --date 2026-12-04
 
 验收重点：首次 6 条候选、18 条评论、6 张卡；第二次 0 新增；两次真实外发均为 0。运行产物被 `.gitignore` 排除，仓库只保留合成输入和 `examples/` 演示。
 
-## 真实账号发布
+## 账号配置与选账号发送
 
-默认 `daily_external_post_limit: 0`。如后续确需使用真实账号，先由账号所有者单独确认平台规则、广告合规、内容事实和发布频率，再逐条批准 `review_queue.py` 中的草稿并手动发布。`BrowserAdapter` 不会自动直发；出现验证码、风险提示、评论不可见或账号异常时立即停止。
+账号元数据和登录态都只保存在本地，`config/accounts.local.json` 与 `secrets/` 已被 Git 忽略。
+
+```bash
+# 1. 初始化本地账号池并添加账号；添加后默认 disabled
+python3 scripts/accounts.py init
+python3 scripts/accounts.py add --id main --label 主账号 --daily-limit 1
+python3 scripts/accounts.py list
+
+# 2. 可选：本人扫码保存登录态，需要 Playwright
+python3 scripts/xhs_auth.py --account main
+
+# 3. 人工审稿，只批准明确指定的一条
+python3 scripts/review_queue.py --input out/2026-12-04-drafts.json --output out/review.md --approve draft-demo-001
+
+# 4. 指定账号演练；只处理 approved，单次默认 1 条，不外发
+python3 scripts/send_comments.py --drafts out/2026-12-04-drafts.json --account main --mode dry_run
+```
+
+确认真实发送前仍需：启用账号、本人确认平台与广告合规、将 `daily_external_post_limit` 显式调大、校准浏览器选择器，并加 `--confirm`。默认 `auto_submit: false`，脚本只填入内容，由你在浏览器里检查后点击发送；出现验证码、风险提示或操作频繁即停并冷却账号。
+
+## 真实账号发布边界
+
+默认 `daily_external_post_limit: 0`，所以 browser 模式即使配置账号也会被拦截。浏览器发送层是**未实测的可选实现**：小红书页面结构可能变化，必须先用本人账号校准选择器、低频单条验证，不能把 dry-run 成功当成真实发送已验证。评论是否实际可见需人工复核，反馈写入日报。
 
 ## 多账号思路
 
@@ -88,7 +112,8 @@ python3 scripts/run_daily.py --sample --date 2026-12-04
 
 ## 已知限制
 
-- 不包含真实小红书爬虫、登录态或自动评论实现。
+- 不包含真实小红书爬虫；登录态由本人扫码保存，不进入 Git。
+- 浏览器发送层未实测，选择器需按当前页面校准；默认填入后人工点发送。
 - 意图识别是透明规则，不是保证准确的分类模型；误筛需进入日报复核。
 - SVG 卡片是配图能力演示，发布前需人工导出 PNG 并检查平台规格。
 - 评论反馈由人工录入，不伪造点赞、回复、存活或转化数据。

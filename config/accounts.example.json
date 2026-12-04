@@ -3,13 +3,13 @@
   "accounts": [
     {
       "id": "primary-example",
-      "purpose": "brand_support",
+      "label": "示例主账号",
       "enabled": false,
-      "daily_limit": 0,
-      "cooldown_days_after_risk": 7,
+      "daily_limit": 1,
       "health": "unknown",
-      "credential_ref": "never_store_credentials_here"
+      "cooldown_until": null,
+      "storage_state": "secrets/xhs/primary-example.json"
     }
   ],
-  "rotation_policy": "design_only_not_implemented"
+  "rotation_policy": "manual_account_selection_after_human_review"
 }

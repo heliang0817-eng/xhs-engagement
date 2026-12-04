@@ -3,6 +3,8 @@ __pycache__/
 .DS_Store
 .env
 config/accounts.json
+config/accounts.local.json
+secrets/
 config/product_points.local.json
 state/*.json
 state/*.jsonl
