@@ -5,13 +5,14 @@ from pathlib import Path
 
 from discover import discover
 from lib.state import load_json
+from semantic import resolve_semantic
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def evaluate(posts, labels, config, run_date):
+def evaluate(posts, labels, config, run_date, semantic_by_id=None):
     labeled_posts = [post for post in posts if str(post.get("id")) in labels]
-    selected, rejected = discover(labeled_posts, config, set(), run_date, limit=len(labeled_posts))
+    selected, rejected = discover(labeled_posts, config, set(), run_date, limit=len(labeled_posts), semantic_by_id=semantic_by_id)
     selected_ids = {item["id"] for item in selected}
     actual = {post_id: "select" for post_id in selected_ids}
     actual.update({item["id"]: "reject" for item in rejected})
@@ -40,16 +41,22 @@ def main():
     parser.add_argument("--labels", required=True, help="JSON 对象：post_id -> select/reject")
     parser.add_argument("--date", default=date.today().isoformat())
     parser.add_argument("--output")
+    parser.add_argument("--semantic-mode", default="off", choices=["off", "auto", "openai", "file"])
+    parser.add_argument("--semantic-file", default="data/semantic_results.sample.json")
     args = parser.parse_args()
     labels = load_json(ROOT / args.labels, {})
     if not labels or any(value not in {"select", "reject"} for value in labels.values()):
         raise SystemExit("labels 必须是非空对象，值只能为 select 或 reject")
+    posts = load_json(ROOT / args.input, [])
+    semantic_by_id, semantic_metadata = resolve_semantic(posts, args.semantic_mode, args.semantic_file)
     result = evaluate(
-        load_json(ROOT / args.input, []),
+        posts,
         labels,
         load_json(ROOT / "config/keywords.json", {}),
         datetime.strptime(args.date, "%Y-%m-%d").date(),
+        semantic_by_id,
     )
+    result["semantic_metadata"] = semantic_metadata
     content = json.dumps(result, ensure_ascii=False, indent=2)
     if args.output:
         path = ROOT / args.output

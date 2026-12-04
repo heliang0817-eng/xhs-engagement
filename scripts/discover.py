@@ -9,6 +9,7 @@ from urllib.parse import urlsplit, urlunsplit
 from zoneinfo import ZoneInfo
 
 from lib.state import load_json, save_json
+from semantic import resolve_semantic
 
 ROOT = Path(__file__).resolve().parents[1]
 RETRYABLE_REASONS = {"invalid_date", "invalid_record", "same_author_batch", "daily_review_limit"}
@@ -190,7 +191,7 @@ def prior_decision_rejection(post_id, decisions, run_date):
     return reject(post_id, "already_decided", f"decision={decision.get('decision', 'unknown')}")
 
 
-def classify_post(raw_post, config, seen_ids, run_date, history=None, decisions=None):
+def classify_post(raw_post, config, seen_ids, run_date, history=None, decisions=None, semantic=None):
     raw_id = text_value(raw_post.get("id")).strip() if isinstance(raw_post, dict) else ""
     if not raw_id:
         return reject("", "missing_id")
@@ -205,24 +206,58 @@ def classify_post(raw_post, config, seen_ids, run_date, history=None, decisions=
         return reject(raw_id, "invalid_date" if isinstance(raw_post, dict) else "invalid_record", str(exc))
     post_id = post["id"]
     text = (post["title"] + " " + post["content"]).lower()
-    if not is_relevant(text, config):
+    semantic_reliable = bool(semantic and not semantic.get("needs_review"))
+    review_flags = list((semantic or {}).get("review_flags", []))
+    if semantic:
+        if not semantic["is_oxford_related"] and semantic_reliable:
+            return reject(post_id, "not_oxford_reading_tree", semantic.get("reason", "semantic"))
+    elif not is_relevant(text, config):
         return reject(post_id, "not_oxford_reading_tree")
+
     published = date.fromisoformat(post["published_at"])
     age_days = (run_date - published).days
     if age_days < 0 or age_days > int(config["window_days"]):
         return reject(post_id, "outside_30_day_window", f"age_days={age_days}")
     if any(term.lower() in text for term in config["commercial_exclude_terms"]):
         return reject(post_id, "excluded_commercial")
-    reopened = is_reopened(text, config)
-    if any(term.lower() in text for term in config["resolved_terms"]) and not reopened:
-        return reject(post_id, "excluded_resolved")
 
     help_hits = [term for term in config["help_terms"] if term.lower() in text]
     explicit_hits = [term for term in config["explicit_help_terms"] if term.lower() in text]
-    pain_points = detect_pain_points(text, config["pain_rules"])
-    has_question = any(marker in text for marker in config["question_markers"])
-    if not help_hits or (not explicit_hits and not has_question):
-        return reject(post_id, "weak_help_intent", "没有明确求助动作或问题句")
+    audience = extract_audience(text)
+    if semantic_reliable:
+        intent = semantic["intent"]
+        resolution_status = semantic["status"]
+        if intent == "commercial":
+            return reject(post_id, "excluded_commercial", semantic.get("reason", "semantic"))
+        if resolution_status == "resolved":
+            return reject(post_id, "excluded_resolved", semantic.get("reason", "semantic"))
+        if intent != "reading_help":
+            return reject(post_id, "weak_help_intent", f"intent={intent}; {semantic.get('reason', '')}")
+        explicit_hits = list(dict.fromkeys(explicit_hits + ["semantic_reading_help"]))
+        reopened = resolution_status == "reopened"
+        analysis_source = "semantic"
+    elif semantic:
+        intent = semantic["intent"]
+        resolution_status = semantic["status"]
+        reopened = resolution_status == "reopened"
+        analysis_source = "semantic_needs_review"
+    else:
+        reopened = is_reopened(text, config)
+        if any(term.lower() in text for term in config["resolved_terms"]) and not reopened:
+            return reject(post_id, "excluded_resolved")
+        has_question = any(marker in text for marker in config["question_markers"])
+        if not help_hits or (not explicit_hits and not has_question):
+            return reject(post_id, "weak_help_intent", "没有明确求助动作或问题句")
+        intent = "reading_help"
+        resolution_status = "reopened" if reopened else "open"
+        analysis_source = "rules"
+
+    pain_points = list(semantic["pain_points"]) if semantic else detect_pain_points(text, config["pain_rules"])
+    if semantic:
+        if semantic.get("child_age") is not None:
+            audience["child_age"] = semantic["child_age"]
+        if semantic.get("book_level") is not None:
+            audience["book_level"] = semantic["book_level"]
 
     author_id = post.get("author_id")
     current_hash = content_hash(post)
@@ -251,7 +286,13 @@ def classify_post(raw_post, config, seen_ids, run_date, history=None, decisions=
         "reopened": reopened,
         "content_hash": current_hash,
         "canonical_url": current_url,
-        **extract_audience(text),
+        "intent": intent,
+        "resolution_status": resolution_status,
+        "analysis_source": analysis_source,
+        "semantic_analysis": semantic,
+        "semantic_evidence": (semantic or {}).get("evidence", []),
+        "review_flags": list(dict.fromkeys(review_flags)),
+        **audience,
     })
     scored = priority_score(post, config)
     post["priority_score"] = scored["score"]
@@ -259,7 +300,7 @@ def classify_post(raw_post, config, seen_ids, run_date, history=None, decisions=
     post["priority_reasons"] = scored["reasons"]
     post["score_breakdown"] = scored["breakdown"]
     post["scoring_version"] = config.get("scoring_version", "unversioned")
-    post["selection_reason"] = "通过硬门槛；优先级仅用于排序，不代表质量概率"
+    post["selection_reason"] = "通过确定性边界与语义理解；优先级仅用于排序" if semantic else "通过规则门槛；优先级仅用于排序，不代表质量概率"
     return post, None
 
 
@@ -367,10 +408,11 @@ def apply_soft_diversity(posts, config):
     return result
 
 
-def discover(posts, config, seen_ids, run_date, history=None, limit=None, decisions=None):
+def discover(posts, config, seen_ids, run_date, history=None, limit=None, decisions=None, semantic_by_id=None):
     selected, rejected = [], []
     for raw in posts:
-        chosen, rejected_item = classify_post(raw, config, seen_ids, run_date, history, decisions)
+        semantic = (semantic_by_id or {}).get(str(raw.get("id", ""))) if isinstance(raw, dict) else None
+        chosen, rejected_item = classify_post(raw, config, seen_ids, run_date, history, decisions, semantic)
         if chosen:
             selected.append(chosen)
         if rejected_item:
@@ -432,6 +474,8 @@ def main():
     parser.add_argument("--input", required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--date", default=date.today().isoformat())
+    parser.add_argument("--semantic-mode", default="auto", choices=["off", "auto", "openai", "file"])
+    parser.add_argument("--semantic-file", default="data/semantic_results.sample.json")
     args = parser.parse_args()
     run_date = datetime.strptime(args.date, "%Y-%m-%d").date()
     config = load_json(ROOT / "config/keywords.json", {})
@@ -439,12 +483,14 @@ def main():
     history = prune_history(load_json(ROOT / "state/post_history.json", []), run_date, config)
     decisions = load_json(ROOT / "state/post_decisions.json", {})
     posts = load_json(ROOT / args.input, [])
-    selected, rejected = discover(posts, config, seen, run_date, history, decisions=decisions)
+    semantic_by_id, semantic_metadata = resolve_semantic(posts, args.semantic_mode, args.semantic_file)
+    selected, rejected = discover(posts, config, seen, run_date, history, decisions=decisions, semantic_by_id=semantic_by_id)
     save_json(ROOT / args.output, {
         "date": args.date,
         "config_version": config.get("version"),
         "scoring_version": config.get("scoring_version"),
         "config_snapshot": config,
+        "semantic_metadata": semantic_metadata,
         "selected": selected,
         "rejected": rejected,
     })

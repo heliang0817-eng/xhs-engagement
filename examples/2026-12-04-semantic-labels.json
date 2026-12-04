@@ -1,0 +1,135 @@
+{
+  "note": "合成 fixture 演示，不是真实模型调用或真实小红书数据",
+  "prompt_version": "semantic-v1",
+  "labels": [
+    {
+      "post_id": "demo-014",
+      "intent": "reading_help",
+      "status": "open",
+      "pain_points": [
+        "follow_reading"
+      ],
+      "child_age": 5,
+      "book_level": 2,
+      "analysis_source": "semantic",
+      "review_flags": [],
+      "evidence": [
+        "孩子 5 岁，Level 2 每页都不开口"
+      ],
+      "reason": "五岁孩子在 Level 2 出现明确不开口问题"
+    },
+    {
+      "post_id": "demo-009",
+      "intent": "reading_help",
+      "status": "open",
+      "pain_points": [
+        "persistence"
+      ],
+      "child_age": null,
+      "book_level": null,
+      "analysis_source": "semantic",
+      "review_flags": [],
+      "evidence": [
+        "反复几天都过不去"
+      ],
+      "reason": "当前在同一本阅读内容上受阻"
+    },
+    {
+      "post_id": "demo-001",
+      "intent": "reading_help",
+      "status": "open",
+      "pain_points": [
+        "follow_reading"
+      ],
+      "child_age": null,
+      "book_level": null,
+      "analysis_source": "semantic",
+      "review_flags": [],
+      "evidence": [
+        "孩子翻到这一级就不开口"
+      ],
+      "reason": "家长正在询问孩子不开口的陪读办法"
+    },
+    {
+      "post_id": "demo-017",
+      "intent": "reading_help",
+      "status": "reopened",
+      "pain_points": [
+        "follow_reading"
+      ],
+      "child_age": null,
+      "book_level": null,
+      "analysis_source": "semantic",
+      "review_flags": [],
+      "evidence": [
+        "最近又不跟读了"
+      ],
+      "reason": "之前改善过，目前又出现不跟读"
+    },
+    {
+      "post_id": "demo-015",
+      "intent": "reading_help",
+      "status": "open",
+      "pain_points": [
+        "follow_reading",
+        "persistence"
+      ],
+      "child_age": null,
+      "book_level": null,
+      "analysis_source": "semantic",
+      "review_flags": [],
+      "evidence": [
+        "亲子阅读坚持不下去"
+      ],
+      "reason": "同时存在跟读和坚持问题"
+    },
+    {
+      "post_id": "demo-002",
+      "intent": "reading_help",
+      "status": "open",
+      "pain_points": [
+        "pronunciation"
+      ],
+      "child_age": null,
+      "book_level": null,
+      "analysis_source": "semantic",
+      "review_flags": [],
+      "evidence": [
+        "怕把发音带偏"
+      ],
+      "reason": "家长担心自身发音影响孩子"
+    },
+    {
+      "post_id": "demo-003",
+      "intent": "reading_help",
+      "status": "open",
+      "pain_points": [
+        "persistence"
+      ],
+      "child_age": null,
+      "book_level": null,
+      "analysis_source": "semantic",
+      "review_flags": [],
+      "evidence": [
+        "最近很抗拒，刷不动了"
+      ],
+      "reason": "当前阅读坚持出现问题"
+    },
+    {
+      "post_id": "demo-011",
+      "intent": "reading_help",
+      "status": "open",
+      "pain_points": [
+        "follow_reading"
+      ],
+      "child_age": null,
+      "book_level": null,
+      "analysis_source": "semantic",
+      "review_flags": [],
+      "evidence": [
+        "愿意听但不愿意读"
+      ],
+      "reason": "孩子愿意听但不愿开口"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 {
-  "version": 3,
-  "scoring_version": "priority-v3",
+  "version": 4,
+  "scoring_version": "priority-v4",
   "required_terms": ["牛津树", "牛津阅读树", "Oxford Reading Tree"],
   "required_word_terms": ["ORT"],
   "help_terms": ["求助", "怎么办", "不跟读", "不开口", "读不下去", "刷不动", "发音", "纠音", "抗拒", "坚持不下去", "不会读", "卡住", "求建议", "请问"],

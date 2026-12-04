@@ -31,11 +31,24 @@ def product_sentence(product_config):
 
 
 def make_variants(post, product_config):
-    opener = OPENERS.get(post.get("pain_point", "general"), OPENERS["general"])
+    pains = post.get("pain_points", [post.get("pain_point", "general")])
+    primary = pains[0] if pains else "general"
+    opener = OPENERS.get(primary, OPENERS["general"])
     product = product_sentence(product_config)
+    reopened = post.get("resolution_status") == "reopened"
+    status_note = "之前有过改善、最近又反复，先别急着加量，找回能接受的节奏更重要。" if reopened else "这个卡点挺常见的。"
+    secondary_names = {"pronunciation": "发音压力", "follow_reading": "不开口", "persistence": "坚持问题", "general": "阅读卡点"}
+    secondary = next((secondary_names.get(pain) for pain in pains[1:] if pain in secondary_names), "")
+    secondary_note = f"除了{secondary_names.get(primary, '阅读卡点')}，还伴随着{secondary}，可以先处理最容易松动的一环。" if secondary else "看起来不一定是孩子不配合，可能目标一下太大了。"
+    context = []
+    if post.get("child_age") is not None:
+        context.append(f"孩子 {post['child_age']} 岁")
+    if post.get("book_level") is not None:
+        context.append(f"读到 Level {post['book_level']}")
+    context_note = f"原文里提到{'，'.join(context)}，先把目标拆小一点。" if context else ""
     return [
-        {"style": "resonance", "text": f"这个卡点挺常见的。{opener}{product}"},
-        {"style": "breakdown", "text": f"看起来不一定是孩子不配合，可能目标一下太大了。{opener}{product}不合适就换，不用硬推。"},
+        {"style": "resonance", "text": f"{status_note}{opener}{product}"},
+        {"style": "breakdown", "text": f"{secondary_note}{context_note}{opener}{product}不合适就换，不用硬推。"},
         {"style": "light_suggestion", "text": f"{opener}{product}它只是一个可选项，不是标准答案。"},
     ]
 
@@ -78,6 +91,17 @@ def make_drafts(discovered, strategy, product_config, card_dir, run_date):
             "score_breakdown": post.get("score_breakdown", {}),
             "scoring_version": post.get("scoring_version"),
             "normalization_warnings": post.get("normalization_warnings", []),
+            "intent": post.get("intent", "reading_help"),
+            "resolution_status": post.get("resolution_status", "open"),
+            "analysis_source": post.get("analysis_source", "rules"),
+            "review_flags": post.get("review_flags", []),
+            "analysis_basis": {
+                "reason": (post.get("semantic_analysis") or {}).get("reason", "规则标签"),
+                "evidence": post.get("semantic_evidence", []),
+                "confidence": (post.get("semantic_analysis") or {}).get("confidence"),
+                "child_age": post.get("child_age"),
+                "book_level": post.get("book_level"),
+            },
             "status": "pending_review" if not checks else "blocked",
             "selected_variant": 0,
             "variants": variants,
@@ -87,6 +111,7 @@ def make_drafts(discovered, strategy, product_config, card_dir, run_date):
             "risk_checks": {
                 "banned_or_fabricated_claims": sorted(set(checks)),
                 "product_point_verified": bool(verified_point(product_config)),
+                "semantic_review_required": bool(post.get("review_flags")),
                 "requires_human_review": True,
             },
         })

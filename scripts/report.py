@@ -34,6 +34,7 @@ def render_report(run_date, discovered, drafts_data, adapter_results=None):
         f"- 评论草稿：{len(drafts)}（每帖 3 种口吻）",
         f"- 优先级分布：{dict(sorted(bands.items()))}（{discovered.get('scoring_version', 'unknown')}，仅为排序分）",
         f"- 配置版本：{discovered.get('config_version', 'unknown')}",
+        f"- 语义分析：{discovered.get('semantic_metadata', {}).get('semantic_count', 0)} 条；规则回退：{discovered.get('semantic_metadata', {}).get('fallback_count', 0)} 条；缓存命中：{discovered.get('semantic_metadata', {}).get('cache_hits', 0)}",
         f"- 待人工审：{sum(x['status'] == 'pending_review' for x in drafts)}",
         f"- 已人工批准：{sum(x['status'] == 'approved' for x in drafts)}",
         f"- 风险阻断：{sum(x['status'] == 'blocked' for x in drafts)}",
@@ -51,6 +52,8 @@ def render_report(run_date, discovered, drafts_data, adapter_results=None):
         lines.extend([
             f"### {item['post_title']}",
             f"- 状态：{item['status']}；优先级：{item.get('priority_score')} / {item.get('priority_band')}；痛点：{', '.join(item.get('pain_points', [item['pain_point']]))}",
+            f"- 语义标签：意图 {item.get('intent')}；状态 {item.get('resolution_status')}；来源 {item.get('analysis_source')}；复核 {', '.join(item.get('review_flags', [])) or '无'}",
+            f"- 判断依据：{item.get('analysis_basis', {}).get('reason', '')}；原文证据：{' / '.join(item.get('analysis_basis', {}).get('evidence', [])) or '无'}",
             f"- 评分版本：{item.get('scoring_version', 'unknown')}；评分依据：{'；'.join(item.get('priority_reasons', []))}",
             f"- 数据质量提醒：{', '.join(item.get('normalization_warnings', [])) or '无'}",
             f"- 默认评论：{variant['text']}",
@@ -69,6 +72,9 @@ def render_report(run_date, discovered, drafts_data, adapter_results=None):
         lines.append("- 次日保留高意图关键词，优先复核数量最多的痛点是否评论过泛。")
     else:
         lines.append("- 今日无新增；检查是否已去重，不重复触达旧帖。")
+    semantic_errors = discovered.get("semantic_metadata", {}).get("errors", [])
+    if semantic_errors:
+        lines.append(f"- 语义异常：{len(semantic_errors)} 条已回退规则；请查看 discovered JSON 的错误明细。")
     if adapter_results:
         lines.append("- 发送适配器：" + str(Counter(item["status"] for item in adapter_results)))
     return "\n".join(lines) + "\n"

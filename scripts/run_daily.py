@@ -9,6 +9,7 @@ from lib.state import append_jsonl, load_json, save_json
 from report import render_report
 from review_queue import render_queue
 from send_adapter import get_adapter
+from semantic import resolve_semantic
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -20,6 +21,8 @@ def main():
     parser.add_argument("--date", default=date.today().isoformat())
     parser.add_argument("--mode", default="dry_run", choices=["dry_run", "manual", "browser"])
     parser.add_argument("--force", action="store_true", help="显式重跑已有日期；默认同一天只生成一个批次")
+    parser.add_argument("--semantic-mode", default="auto", choices=["off", "auto", "openai", "file"])
+    parser.add_argument("--semantic-file", default="data/semantic_results.sample.json", help="明确标注的合成语义 fixture，不是真实模型结果")
     args = parser.parse_args()
     if not args.sample and not args.input:
         parser.error("提供 --sample 或 --input；本工具不会伪造实时检索")
@@ -42,12 +45,14 @@ def main():
     if args.force:
         history = [item for item in history if item.get("first_seen") != args.date]
     posts = load_json(ROOT / input_path, [])
-    selected, rejected = discover(posts, keywords, seen, run_date, history, decisions=decisions)
+    semantic_by_id, semantic_metadata = resolve_semantic(posts, args.semantic_mode, args.semantic_file)
+    selected, rejected = discover(posts, keywords, seen, run_date, history, decisions=decisions, semantic_by_id=semantic_by_id)
     discovered = {
         "date": args.date,
         "config_version": keywords.get("version"),
         "scoring_version": keywords.get("scoring_version"),
         "config_snapshot": keywords,
+        "semantic_metadata": semantic_metadata,
         "selected": selected,
         "rejected": rejected,
     }
@@ -90,6 +95,8 @@ def main():
         "mode": args.mode,
         "new_candidates": len(selected),
         "drafts": len(drafts),
+        "semantic_count": semantic_metadata.get("semantic_count", 0),
+        "rule_fallback_count": semantic_metadata.get("fallback_count", len(posts)),
         "external_posted": sum(item.get("external_posted") is True for item in results),
         "review": str(review_path.relative_to(ROOT)),
         "report": str(report_path.relative_to(ROOT)),

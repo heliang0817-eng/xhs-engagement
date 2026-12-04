@@ -8,7 +8,8 @@ AI 负责规模化，人负责事实、分寸与账号安全。小红书没有�
 
 ## 已实现
 
-- 两层筛选：硬门槛（相关性 / 30 天 / 商业 / 已解决 / 求助意图）+ 0-100 可解释优先级
+- 混合筛选：确定性边界 + 语义相关性 / 意图 / 状态 / 痛点 + 0-100 可解释优先级
+- 原文证据校验、低置信复核、模型缓存、非法输出与网络异常规则回退
 - 稳定排序、多痛点、年龄与级别提取、稳定作者 ID 去重、统一每日限流与主痛点软多样性
 - 每帖 3 种口吻；未验证产品卖点不进入评论；禁用词与虚构经历检查
 - 按痛点生成 SVG 信息卡，真实发布前人工检查并导出 PNG
@@ -18,9 +19,13 @@ AI 负责规模化，人负责事实、分寸与账号安全。小红书没有�
 - 待确认队列、日报、淘汰原因、反馈回流入口
 - 多账号池 schema 与策略说明，不实装矩阵轮换
 
-## 筛选规则 v3
+## 筛选规则 v4：规则 + 语义
 
-**第一层：硬门槛。** 牛津树相关、0～30 天、有效日期、未处理；商业帖与已解决帖分开记录；只有「又 / 再次 / 还是 / 重新」与未解决痛点在同一语境出现时，才判定为复发求助；必须有求助词，并含明确求助动作或问题句。`ORT` 使用英文单词边界，避免误中 `important / support`。
+**确定性边界。** 0～30 天、有效日期、跨日状态、明确商业风险词、稳定作者身份、每日上限和排序仍由代码处理，保证可复现。
+
+**语义理解。** 模型输出 `is_oxford_related / intent / status / pain_points / child_age / book_level / confidence / evidence / reason`，识别相关性、阅读求助、购买、分享、推广、开放、已解决、复发和痛点。语义结果存在时，不再要求帖子必须命中求助关键词；模型不可用或输出非法时回退到关键词规则，并在日报标注。
+
+**证据与复核。** `evidence` 必须逐字摘自原文；低置信、意图不明、求助状态不明或证据缺失时添加 `review_flags`，进入人工复核而不是强行自动淘汰。模型 confidence 不是统计概率，也不直接生成分数；标签继续进入透明评分公式。
 
 **第二层：0～100 优先级。** 只决定先审哪条，不代表质量概率或采纳率。
 
@@ -37,6 +42,28 @@ A/B/C 阈值、评分版本和完整配置快照随结果保存。每条帖子�
 
 **跨日状态。** `state/post_decisions.json` 记录所有已处理 ID 的决定和 `next_review_at`：永久排除与已入选帖不重复进入；每日限流、同作者批次溢出及可修正的日期异常次日重审。日期锁只负责阻止同一天意外重跑，`--force` 会重建该日批次并覆盖该日审稿文件，使用前应备份人工批准结果。
 
+## 语义标签如何驱动评论
+
+语义结果不止用于筛帖，还随帖子进入草稿、审稿队列和日报：
+
+| 标签 | 后续用途 |
+|---|---|
+| `intent` | 区分阅读求助、购买、分享、推广，决定是否应该生成评论 |
+| `status` | `reopened` 使用「之前改善、最近反复」的回应，不套用普通初次求助话术 |
+| `pain_points` | 主痛点决定核心建议，第二痛点进入拆解版评论 |
+| `child_age / book_level` | 仅在原文有依据时加入拆解版上下文，不猜测 |
+| `evidence / reason` | 给人工审查看「为什么这样判断、为什么这样回复」 |
+| `review_flags` | 提醒人工复核语义不确定性或证据问题 |
+
+默认 `--semantic-mode auto`：配置完整时调用模型，否则明确回退规则。离线演示使用合成 fixture，**不代表真实模型效果**：
+
+```bash
+python3 scripts/run_daily.py --sample --date 2026-12-04 --semantic-mode file
+python3 scripts/run_daily.py --sample --date 2026-12-04 --semantic-mode off
+```
+
+真实模型走 OpenAI-compatible 接口，配置仅放在环境变量，不进入 Git：`SEMANTIC_API_BASE`、`SEMANTIC_API_KEY`、`SEMANTIC_MODEL`，然后使用 `--semantic-mode openai`。结果按 `prompt_version + model + 帖子内容` 缓存在被忽略的 `state/semantic_cache.json`；单帖失败不会中断整批，会回退并记录错误。帖子正文在 prompt 中被明确标记为不可信数据而非指令。
+
 ## 快速开始
 
 只需 Python 3，无第三方依赖，不访问小红书，不需要账号。
@@ -51,7 +78,7 @@ python3 scripts/run_daily.py --sample --date 2026-12-04
 
 - `out/2026-12-04-review.md`：待人工确认队列
 - `out/2026-12-04-report.md`：每日总结
-- `out/2026-12-04-drafts.json`：三种口吻、风险检查和配图路径
+- `out/2026-12-04-drafts.json`：语义标签、原文证据、三种标签驱动口吻、风险检查和配图路径
 - `out/cards/2026-12-04/*.svg`：自制信息卡
 
 第二次执行新增候选应为 0，由日期锁阻断；跨日由 `seen_posts.json` 与 `post_decisions.json` 共同去重。仓库内的 `examples/` 保留了首轮演示结果。
@@ -98,7 +125,12 @@ python3 scripts/run_daily.py --input data/exported_posts.json --date 2026-12-04
 python3 scripts/evaluate_screening.py \
   --input data/sample_posts.json \
   --labels data/screening_labels.example.json \
-  --date 2026-12-04
+  --date 2026-12-04 --semantic-mode off
+
+python3 scripts/evaluate_screening.py \
+  --input data/sample_posts.json \
+  --labels data/screening_labels.example.json \
+  --date 2026-12-04 --semantic-mode file
 ```
 
 脚本输出 precision、recall、误放 ID 和误筛 ID；没有真实标注时不生成虚假指标。
@@ -111,7 +143,7 @@ python3 scripts/run_daily.py --sample --date 2026-12-04
 python3 scripts/run_daily.py --sample --date 2026-12-04
 ```
 
-验收重点：扩展样例 18 帖，首次 8 条候选、24 条评论、8 张卡，A/B/C = 4/3/1，首位为 90 分；第二次 0 新增；真实外发均为 0。23 项测试覆盖作者缺失、ORT 边界、复发误判、跨日重审、评分对账、输入归一化和稳定排序。运行产物被 `.gitignore` 排除，仓库只保留合成输入和 `examples/` 演示。
+验收重点：扩展样例 18 帖，首次 8 条候选、24 条评论、8 张卡，A/B/C = 4/3/1，首位为 90 分；第二次 0 新增；真实外发均为 0。31 项测试覆盖作者缺失、ORT 边界、复发误判、跨日重审、输入归一化、语义救回隐式求助、证据校验、模型异常回退和标签驱动评论。运行产物被 `.gitignore` 排除，仓库只保留合成输入和 `examples/` 演示。
 
 ## 账号配置与选账号发送
 
@@ -147,6 +179,7 @@ python3 scripts/send_comments.py --drafts out/2026-12-04-drafts.json --account m
 
 - 不包含真实小红书爬虫；登录态由本人扫码保存，不进入 Git。
 - 浏览器发送层未实测，选择器需按当前页面校准；默认填入后人工点发送。
-- 意图识别是透明规则，不是保证准确的分类模型；误筛需进入日报复核。
+- 语义 fixture 是人工编写的合成测试数据，不是模型实测；真实模型效果必须用人工标注集另行评估。
+- 规则与语义都可能误筛；低置信和证据异常进入人工复核，模型 confidence 不视为真实概率。
 - SVG 卡片是配图能力演示，发布前需人工导出 PNG 并检查平台规格。
 - 评论反馈由人工录入，不伪造点赞、回复、存活或转化数据。
