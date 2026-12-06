@@ -1,3 +1,4 @@
+import base64
 import json
 import sys
 import threading
@@ -16,8 +17,27 @@ from image_decision import asset_is_usable, attach_demo_images, decide_image, lo
 from send_comments import blocked_by_demo_image
 from serve import Handler, UI_ROOT, demo_payload
 
+# 演示截图（App Store 官方图）因版权与体积不入库；缺失时用最小占位图补齐供逻辑验证
+DEMO_PLACEHOLDER_PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+)
+
 
 class DemoAssetTest(unittest.TestCase):
+    def setUp(self):
+        config = json.loads((ROOT / "config/image_assets.demo.json").read_text(encoding="utf-8"))
+        self.generated = []
+        for asset in config["assets"]:
+            target = ROOT / asset.get("still_path", "")
+            if not target.is_file():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(DEMO_PLACEHOLDER_PNG)
+                self.generated.append(target)
+
+    def tearDown(self):
+        for target in self.generated:
+            target.unlink(missing_ok=True)
+
     def test_demo_assets_are_loaded_but_never_publishable(self):
         config = load_demo_asset_library(ROOT)
         self.assertEqual(config["purpose"], "local_ui_demo_only")

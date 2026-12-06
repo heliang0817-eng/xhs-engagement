@@ -234,7 +234,7 @@ python3 scripts/run_daily.py --sample --date 2026-12-04 --semantic-mode file --c
 - **运行与日报（只读）**：读取 `state/daily_job_last.json`、`state/daily_job_runs.jsonl` 和 `out/`，展示最近一次运行的步骤与退出码、运行历史、调度状态。点击日报或审稿条目打开结构化视图：从 `*-discovered.json`、`*-drafts.json` 和 `sent_log.jsonl` 汇总 KPI、处理流水线、分层与痛点分布、淘汰原因、复核队列、发送时间线和草稿卡片；Markdown 原文折叠为附录，保留「查看原始 MD」链接。文件名经白名单校验，不接受路径穿越。
 - **账号与发送（只读）**：复用 `accounts.py`、`rotation.py` 和 `send_state.py` 的脱敏结果，展示账号资格、今日额度、发送记录和全自动开关，不返回 Cookie 或作者 ID；提供账号添加、作者 ID 探测、启停与删除操作。
 - **设置**：展示 7 组真实配置，开放 13 个白名单字段的受控编辑（检索词、时间窗口、每日复核上限、求助词 / 商业词、评论字数与相似度、全局外发额度、每日运转时间）。写入前做类型和范围校验，自动备份原文件，原子写回后运行全量测试，测试失败自动回滚。「每日自动发送」面板提供显式开关：默认人工手动发送，开启需二次确认并输入「开启自动发送」，关闭即时生效；修改运转时间后需在终端重新安装本机调度。账号身份、登录态和素材发布权限只读；修改配置后需重启 UI 服务生效。
-- **素材库**：演示页面使用 `config/image_assets.demo.json` 中的 5 张 App Store 官方公开截图（保存在被 Git 忽略的 `assets/demo/`），标记为 `official_screenshot / publishable: false / demo_only: true`，不会被 `decide_image()` 选中，发送前会被 `send_comments.py` 和全自动资格审查阻断。真实素材通过 `config/image_assets.json`（或 `image_assets.local.json`）登记。
+- **素材库**：演示页面使用 `config/image_assets.demo.json` 中的 5 张 App Store 官方公开截图（保存在被 Git 忽略的 `assets/demo/`，因版权与体积不随仓库分发——新克隆环境素材库为空、演示批次为纯文字，功能不受影响），标记为 `official_screenshot / publishable: false / demo_only: true`，不会被 `decide_image()` 选中，发送前会被 `send_comments.py` 和全自动资格审查阻断。真实素材通过 `config/image_assets.json`（或 `image_assets.local.json`）登记。
 
 > 全局外发额度 `daily_external_post_limit` **仓库默认 0 = 完全关闭外发**（设置页可调，范围 0～20）；额度大于 0 只放开计数限制，不等于自动发送，仍需人工审稿与 `--confirm`。
 

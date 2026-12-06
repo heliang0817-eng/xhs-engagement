@@ -56,7 +56,7 @@ class UiPrototypeTest(unittest.TestCase):
         enabled, auto_submit = self.local_automation_flags()
         self.assertEqual(payload["automation"]["enabled"], enabled)
         self.assertEqual(payload["automation"]["auto_submit"], auto_submit)
-        self.assertEqual(payload["automation"]["configured"], True)
+        self.assertEqual(payload["automation"]["configured"], (ROOT / "config/automation.local.json").is_file())
         self.assertIn("pool", payload)
         self.assertIn("send_records", payload)
 
