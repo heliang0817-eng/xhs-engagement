@@ -1,0 +1,15 @@
+{
+  "version": "image-v2",
+  "format_priority": ["live_photo", "real_photo"],
+  "visual_product_points": [
+    "complete-oxford-library",
+    "ai-level-and-recommendation",
+    "reading-learning-loop",
+    "narration-translation-follow-reading",
+    "game-based-vocabulary-review",
+    "reading-motivation-system",
+    "learning-progress-reports",
+    "clean-reading-experience"
+  ],
+  "assets": []
+}

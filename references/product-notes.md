@@ -1,6 +1,6 @@
 # TappReading 产品事实与体验记录
 
-> 产品卖点库位于 `config/product_points.json`。2026-12-04 已根据 TappReading 独立 App 的官方介绍和 Apple 评论 RSS 完成来源核验；这些资料不替代实际体验，也不代表用户效果的普遍证明。
+> 产品卖点库位于 `config/product_points.json`；本机可放被 Git 忽略的 `config/product_points.local.json` 覆盖同名顶层字段，主流程、宿主桥接、草稿 CLI、素材校验和 UI 均通过 `lib/config.py` 加载。2026-12-04 已根据 TappReading 独立 App 的官方介绍和 Apple 评论 RSS 完成来源核验；这些资料不替代实际体验，也不代表用户效果的普遍证明。
 
 ## 来源边界
 

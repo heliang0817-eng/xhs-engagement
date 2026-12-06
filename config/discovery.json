@@ -1,0 +1,109 @@
+{
+  "version": "discovery-v2",
+  "base_url": "https://www.xiaohongshu.com",
+  "search_url_template": "https://www.xiaohongshu.com/search_result?keyword={query}",
+  "max_notes_per_query": 20,
+  "scroll_rounds": 3,
+  "request_interval_seconds": 3,
+  "page_timeout_ms": 30000,
+  "risk_words": [
+    "安全验证",
+    "账号异常",
+    "操作频繁",
+    "请完成验证"
+  ],
+  "auth_words": [
+    "登录后查看",
+    "扫码登录",
+    "请先登录"
+  ],
+  "video_understanding": {
+    "transcribe_model": "small",
+    "keyframe_count": 6,
+    "language": "zh"
+  },
+  "selectors": {
+    "note_links": "a[href*='/search_result/'], a[href*='/explore/']",
+    "title": [
+      "#detail-title",
+      ".title",
+      "meta[property='og:title']",
+      "meta[name='title']",
+      "h1"
+    ],
+    "content": [
+      "#detail-desc",
+      ".note-text",
+      "div.desc",
+      "meta[property='og:description']",
+      "meta[name='description']"
+    ],
+    "published_at": [
+      "meta[property='article:published_time']",
+      "meta[name='article:published_time']",
+      "time"
+    ],
+    "note_cards": [
+      "section.note-item"
+    ],
+    "note_card_dates": [
+      ".time"
+    ],
+    "author": [
+      "meta[name='author']"
+    ],
+    "author_profile_links": [
+      ".author-container a[href*='/user/profile/']",
+      ".author-wrapper a[href*='/user/profile/']",
+      "a.name[href*='/user/profile/']"
+    ],
+    "note_images": [
+      "meta[property='og:image']",
+      ".note-slider-img",
+      ".swiper-slide img"
+    ],
+    "note_videos": [
+      "video[src]",
+      "video source[src]",
+      ".note-video-node video",
+      "meta[property='og:video']",
+      "meta[property='og:video:secure_url']"
+    ],
+    "note_video_frames": [
+      "meta[property='og:image']",
+      "video[poster]",
+      ".note-video-node img"
+    ]
+  },
+  "query_channels": [
+    {
+      "tab": "symptom",
+      "queries": [
+        "牛津树 不开口",
+        "牛津树 卡壳",
+        "牛津树 读不下去",
+        "牛津树 不想读",
+        "牛津树 跟读",
+        "牛津树 发音",
+        "牛津树 怎么办",
+        "牛津树 请教",
+        "牛津树 卡住",
+        "分级阅读 卡住"
+      ]
+    },
+    {
+      "tab": "general",
+      "queries": [
+        "牛津树 求助",
+        "牛津阅读树 求助",
+        "牛津树 有经验的家长"
+      ]
+    }
+  ],
+  "card_max_age_days": 35,
+  "query_cooldown_seconds": [
+    20,
+    40
+  ],
+  "search_sort_tab_latest": []
+}

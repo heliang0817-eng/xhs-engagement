@@ -1,51 +1,276 @@
 {
-  "prompt_version": "comment-v1",
-  "maximum_comment_chars": 180,
-  "minimum_comment_chars": 20,
+  "brand_name": "TappReading",
+  "prompt_version": "comment-v3",
+  "maximum_comment_chars": 120,
+  "minimum_comment_chars": 25,
   "maximum_variant_similarity": 0.88,
   "model_temperature": 0.8,
+  "require_conversion_fields": true,
+  "default_voice_profile": "practical_peer",
+  "voice_profiles": {
+    "gentle_peer": "温和陪伴：先接住情绪，再给一个小动作",
+    "practical_peer": "实用同伴：用「我会先……」给出低门槛做法",
+    "information_peer": "信息对照：克制说明可核对的产品事实",
+    "low_pressure_option": "轻推选项：把产品作为可了解的选择，不催促"
+  },
+  "voice_selection": {
+    "rules": [
+      {
+        "profile": "gentle_peer",
+        "match_terms": [
+          "崩溃",
+          "抗拒",
+          "坚持不下去",
+          "磨人",
+          "受不了",
+          "太难"
+        ]
+      },
+      {
+        "profile": "information_peer",
+        "match_terms": [
+          "买哪套",
+          "版本",
+          "纸质书",
+          "找书",
+          "资源"
+        ]
+      },
+      {
+        "profile": "low_pressure_option",
+        "match_terms": [
+          "想试试",
+          "先看看",
+          "可不可以",
+          "能不能"
+        ]
+      },
+      {
+        "profile": "practical_peer",
+        "match_terms": [
+          "不知道从哪开始",
+          "从何开始",
+          "怎么选",
+          "级别不合适",
+          "刷不动",
+          "不跟读",
+          "不开口",
+          "发音",
+          "听不懂",
+          "读完就忘"
+        ]
+      }
+    ]
+  },
+  "conversion_hype_terms": [
+    "神器",
+    "宝藏APP",
+    "家长必看",
+    "建议收藏",
+    "轻松搞定",
+    "保证",
+    "一定会",
+    "肯定有效",
+    "马上见效",
+    "立竿见影",
+    "彻底解决",
+    "再也不",
+    "绝对"
+  ],
   "point_routing": {
     "complete-oxford-library": {
-      "match_terms": ["买哪套", "版本", "纸质书", "找书", "资源", "近千本"],
+      "match_terms": [
+        "买哪套",
+        "版本",
+        "纸质书",
+        "找书",
+        "资源",
+        "近千本"
+      ],
       "priority": 1
     },
     "ai-level-and-recommendation": {
-      "match_terms": ["从何开始", "怎么选", "选哪本", "级别", "Level", "刷不动", "每天读什么"],
+      "match_terms": [
+        "从何开始",
+        "怎么选",
+        "选哪本",
+        "级别",
+        "Level",
+        "刷不动",
+        "每天读什么"
+      ],
       "priority": 3
     },
     "reading-learning-loop": {
-      "match_terms": ["读不懂", "不理解", "读懂", "读完就忘", "理解测验", "答题"],
+      "match_terms": [
+        "读不懂",
+        "不理解",
+        "读懂",
+        "读完就忘",
+        "理解测验",
+        "答题"
+      ],
       "priority": 2
     },
     "narration-translation-follow-reading": {
-      "match_terms": ["不跟读", "不开口", "不愿意读", "不会读", "发音", "不敢教", "听不懂", "磨耳朵"],
+      "match_terms": [
+        "不跟读",
+        "不开口",
+        "不愿意读",
+        "不会读",
+        "发音",
+        "不敢教",
+        "听不懂",
+        "磨耳朵"
+      ],
       "priority": 5
     },
     "game-based-vocabulary-review": {
-      "match_terms": ["生词", "单词", "记不住", "背单词", "复习", "读完就忘"],
+      "match_terms": [
+        "生词",
+        "单词",
+        "记不住",
+        "背单词",
+        "复习",
+        "读完就忘"
+      ],
       "priority": 4
     },
     "reading-motivation-system": {
-      "match_terms": ["坚持", "抗拒", "靠催", "三分钟", "刷不动", "卡住", "过不去"],
+      "match_terms": [
+        "坚持",
+        "抗拒",
+        "靠催",
+        "三分钟",
+        "刷不动",
+        "卡住",
+        "过不去"
+      ],
       "priority": 4
     },
     "learning-progress-reports": {
-      "match_terms": ["没空盯", "不知道读得", "学习报告", "周报", "进度", "词汇量"],
+      "match_terms": [
+        "没空盯",
+        "不知道读得",
+        "学习报告",
+        "周报",
+        "进度",
+        "词汇量"
+      ],
       "priority": 2
     },
     "clean-reading-experience": {
-      "match_terms": ["动画", "分心", "界面", "自己操作", "纸书"],
+      "match_terms": [
+        "动画",
+        "分心",
+        "界面",
+        "自己操作",
+        "纸书"
+      ],
       "priority": 1
     }
   },
   "ai_tone_terms": [
-    "综上所述", "总而言之", "首先", "其次", "再次", "最后",
-    "值得注意的是", "不得不说", "赋能", "闭环", "千人千面",
-    "精准匹配", "轻松搞定", "告别", "宝藏APP", "神器",
-    "家长必看", "建议收藏", "这个卡点挺常见的", "不是标准答案"
+    "综上所述",
+    "总而言之",
+    "首先",
+    "其次",
+    "再次",
+    "最后",
+    "值得注意的是",
+    "不得不说",
+    "赋能",
+    "闭环",
+    "千人千面",
+    "精准匹配",
+    "轻松搞定",
+    "告别",
+    "宝藏APP",
+    "神器",
+    "家长必看",
+    "建议收藏",
+    "这个卡点挺常见的",
+    "不是标准答案"
   ],
   "unsupported_product_terms": [
-    "AI纠音", "精准纠音", "一对一外教", "永久免费", "保证开口",
-    "保证提分", "替代家长", "替代老师"
+    "AI纠音",
+    "精准纠音",
+    "一对一外教",
+    "永久免费",
+    "保证开口",
+    "保证提分",
+    "替代家长",
+    "替代老师"
+  ],
+  "colloquial_markers": [
+    "哈哈",
+    "诶",
+    "确实",
+    "真的",
+    "说白了",
+    "讲真",
+    "老实说"
+  ],
+  "style_examples": [
+    {
+      "voice": "practical_peer",
+      "style": "resonance",
+      "text": "点读笔点不出声真的太常见了，你别急着怀疑自己操作。我先查书的版次，再对毛毛虫官方可点书单，基本都能定位到原因。就算一时点不了，我用的奇奇学 TappReading 就带全英精讲和中文翻译，直接放原声，共读不用停。"
+    },
+    {
+      "voice": "practical_peer",
+      "style": "breakdown",
+      "text": "你说的刷不动多半是级别高了半档，我会先退一级把节奏找回来，娃有成就感才愿意继续。拿不准的话，奇奇学 TappReading 的定级测试可以先测一下，每天推 5 本，选书不用瞎猜。"
+    },
+    {
+      "voice": "practical_peer",
+      "style": "light_suggestion",
+      "text": "听不懂就先别硬翻书，我一般直接放精讲原声，你帮娃搭个画面就行。奇奇学 TappReading 里配了中文翻译，卡住的地方看一眼。"
+    },
+    {
+      "voice": "gentle_peer",
+      "style": "resonance",
+      "text": "娃读到一半就不肯坐了很正常，别急着说他不专注。你先把今天的量减到一本，读完就停，让他带着意犹未尽的感觉收尾。奇奇学 TappReading 的正向反馈做得挺轻，读完有小奖励，娃有时会为了那个主动再来一本。"
+    },
+    {
+      "voice": "gentle_peer",
+      "style": "breakdown",
+      "text": "你说的三分钟热度我家也经历过，其实不是娃不喜欢，是难度让他有挫败感。你试着挑比他水平低一点的开头，先让他赢两次。急着暖场的话，奇奇学 TappReading 里挑几本低半级的就行。"
+    },
+    {
+      "voice": "gentle_peer",
+      "style": "light_suggestion",
+      "text": "娃抗拒就先停一周，别硬推。奇奇学 TappReading 里的中文翻译能帮娃把故事讲顺，你先歇着，等他主动要听了再回来。"
+    },
+    {
+      "voice": "information_peer",
+      "style": "resonance",
+      "text": "牛津树 12 个系列怎么排确实是家长最容易绕进去的坑。你先认清主线、拓展和自拼这三类，其他的当补充，别一次囤齐。奇奇学 TappReading 收录了 12 个系列近千本，数字版先跑起来，纸书要不要补等兴趣明朗再说。"
+    },
+    {
+      "voice": "information_peer",
+      "style": "breakdown",
+      "text": "你问的版本问题说白了就三个：校园版、彩虹花、拓展自拼。我对照过，奇奇学 TappReading 收录了 12 个系列近千本，数字版先读起来，不用被版本纠结卡住。"
+    },
+    {
+      "voice": "information_peer",
+      "style": "light_suggestion",
+      "text": "版本差异其实就版次和点读包两件事，你对着官方可点书单核对就行。数字版如奇奇学 TappReading 不依赖点读包，可以先绕开这个问题。"
+    },
+    {
+      "voice": "low_pressure_option",
+      "style": "resonance",
+      "text": "想先试试很正常，别一上来就买全套。奇奇学 TappReading 的跟读练习你先听两遍原声，娃愿意跟着开口再说，合不合适自己就有数了。"
+    },
+    {
+      "voice": "low_pressure_option",
+      "style": "breakdown",
+      "text": "你纠结要不要上点读笔，其实可以先不决定。先用奇奇学 TappReading 的跟读练两天，娃要是愿意开口，再考虑硬件也不迟。"
+    },
+    {
+      "voice": "low_pressure_option",
+      "style": "light_suggestion",
+      "text": "不确定就从每天一本开始，奇奇学 TappReading 每天推 5 本，你挑娃喜欢的读，压力小很多。"
+    }
   ]
 }

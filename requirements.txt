@@ -1,0 +1,3 @@
+# 真实运营必装：公开检索采集、扫码登录、浏览器填入发送均依赖 Playwright
+# 安装浏览器内核：python3 -m playwright install chromium
+playwright>=1.40

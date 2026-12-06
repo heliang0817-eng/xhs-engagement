@@ -13,25 +13,30 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from comment_generator import (
     CommentGenerationError, build_prompt, call_openai_compatible,
-    content_cache_key, naturalness_flags, resolve_comments, select_product_point,
-    validate_result,
+    content_cache_key, resolve_comments,
+    select_product_point, select_voice_profile, validate_result,
 )
 from discover import discover
 from draft import make_drafts
-from lib.state import load_json
+from lib.state import load_json, save_json
 from semantic import resolve_semantic
 
 
 class CommentGeneratorTest(unittest.TestCase):
     def setUp(self):
         self.posts = load_json(ROOT / "data/sample_posts.json", [])
-        self.keywords = load_json(ROOT / "config/keywords.json", {})
+        # 固定筛选相关配置，测试基准不随全局配置漂移
+        self.keywords = {
+            **load_json(ROOT / "config/keywords.json", {}),
+            "same_author_batch_limit": 1,
+            "daily_review_limit": 8,
+        }
         self.strategy = load_json(ROOT / "config/strategy.json", {})
         self.product = load_json(ROOT / "config/product_points.json", {})
         self.content = load_json(ROOT / "config/content_strategy.json", {})
         semantic, _ = resolve_semantic(self.posts, "file", "data/semantic_results.sample.json")
         self.selected, _ = discover(
-            self.posts, self.keywords, set(), date(2026, 12, 4), semantic_by_id=semantic,
+            self.posts, self.keywords, set(), date(2026, 12, 4), semantic_by_id=semantic, limit=8,
         )
         self.by_id = {post["id"]: post for post in self.selected}
         self.fixture = load_json(ROOT / "data/comment_results.sample.json", {})
@@ -54,6 +59,16 @@ class CommentGeneratorTest(unittest.TestCase):
         self.assertTrue(all(variant["used_evidence"] for item in drafts for variant in item["variants"]))
         self.assertTrue(all(not item["external_posted"] for item in drafts))
 
+    def test_host_comments_are_validated_and_not_marked_as_fixture(self):
+        generated, metadata = resolve_comments(
+            self.selected, self.product, self.strategy, self.content, "host",
+            "data/comment_results.sample.json", ROOT,
+        )
+        self.assertEqual(metadata["generated_count"], 8)
+        self.assertTrue(all(result["provider"] == "host_ai" for result in generated.values()))
+        with self.assertRaises(CommentGenerationError):
+            resolve_comments(self.selected, self.product, self.strategy, self.content, "host", None, ROOT)
+
     def test_routing_uses_context_not_first_point_for_every_post(self):
         self.assertEqual(
             select_product_point(self.by_id["demo-014"], self.product, self.content)["id"],
@@ -67,6 +82,30 @@ class CommentGeneratorTest(unittest.TestCase):
             self.fixture["demo-014"]["variants"][0]["text"],
             self.fixture["demo-013"]["variants"][0]["text"],
         )
+
+    def test_voice_profile_follows_post_content_and_prompt_requires_safe_first_person(self):
+        self.assertEqual(select_voice_profile(self.by_id["demo-014"], self.content), "practical_peer")
+        self.assertEqual(select_voice_profile(self.by_id["demo-015"], self.content), "gentle_peer")
+        post = self.by_id["demo-014"]
+        point = select_product_point(post, self.product, self.content)
+        prompt = build_prompt(post, point, self.product, self.content)
+        self.assertIn("当前口语画像固定为 practical_peer", prompt)
+        self.assertIn("我会先", prompt)
+        self.assertIn("不得虚构自己或自己孩子使用产品后的经历", prompt)
+        self.assertIn("micro_action", prompt)
+
+    def test_conversion_fields_must_match_selected_voice_and_be_complete(self):
+        post = self.by_id["demo-014"]
+        point = select_product_point(post, self.product, self.content)
+        bad_voice = copy.deepcopy(self.fixture["demo-014"])
+        bad_voice["voice_profile"] = "gentle_peer"
+        with self.assertRaisesRegex(CommentGenerationError, "voice_profile"):
+            validate_result(bad_voice, post, point, self.strategy, self.content)
+        missing_action = copy.deepcopy(self.fixture["demo-014"])
+        for variant in missing_action["variants"]:
+            variant.pop("micro_action", None)
+        with self.assertRaisesRegex(CommentGenerationError, "conversion field"):
+            validate_result(missing_action, post, point, self.strategy, self.content)
 
     def test_ai_tone_fabrication_and_unsupported_claims_are_rejected(self):
         post = self.by_id["demo-014"]
@@ -107,12 +146,62 @@ class CommentGeneratorTest(unittest.TestCase):
             {"style": style, "text": text, "used_evidence": ["动画"]}
             for style, text in zip(("resonance", "breakdown", "light_suggestion"), texts)
         ]}
-        validated = validate_result(result, post, point, self.strategy, self.content)
+        legacy_content = dict(self.content, require_conversion_fields=False)
+        validated = validate_result(result, post, point, self.strategy, legacy_content)
         self.assertEqual(len(validated["variants"]), 3)
         bad = copy.deepcopy(result)
         bad["variants"][0]["text"] = "奇奇学 TappReading 的界面简洁、动画少，孩子只看动画时可以试一下这种阅读方式。"
         with self.assertRaises(CommentGenerationError):
-            validate_result(bad, post, point, self.strategy, self.content)
+            validate_result(bad, post, point, self.strategy, legacy_content)
+
+    def test_cache_key_changes_when_validation_rules_change(self):
+        post = self.by_id["demo-014"]
+        point = select_product_point(post, self.product, self.content)
+        original = content_cache_key(post, point, "m1", self.content, self.strategy)
+        stricter = dict(self.strategy, banned_terms=self.strategy["banned_terms"] + ["新禁用词"])
+        self.assertNotEqual(original, content_cache_key(post, point, "m1", self.content, stricter))
+
+    def test_invalid_cache_entry_is_revalidated_and_dropped(self):
+        post = self.by_id["demo-014"]
+        point = select_product_point(post, self.product, self.content)
+        poisoned = copy.deepcopy(self.fixture["demo-014"])
+        poisoned["variants"][0]["product_bridge"] = "可以加微信领取资料。"
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            key = content_cache_key(post, point, "cache-model", self.content, self.strategy)
+            save_json(root / "state/comment_cache.json", {key: poisoned})
+            env = {
+                "CONTENT_API_BASE": "https://provider.invalid/v1", "CONTENT_API_KEY": "k",
+                "CONTENT_MODEL": "cache-model",
+            }
+            with patch.dict(os.environ, env), patch("urllib.request.urlopen") as mocked:
+                results, metadata = resolve_comments(
+                    [post], self.product, self.strategy, self.content, "openai", root=root,
+                )
+            cache = load_json(root / "state/comment_cache.json", {})
+        self.assertEqual(results, {})
+        self.assertTrue(any("invalid_cache_entry" in error["error"] for error in metadata["errors"]))
+        self.assertEqual(cache, {})
+        mocked.assert_not_called()
+
+    def test_conversion_fields_cannot_hide_banned_terms_or_unrelated_evidence(self):
+        post = self.by_id["demo-014"]
+        point = select_product_point(post, self.product, self.content)
+        bad_field = copy.deepcopy(self.fixture["demo-014"])
+        bad_field["variants"][0]["product_bridge"] = "可以加微信领取更多资料。"
+        with self.assertRaises(CommentGenerationError):
+            validate_result(bad_field, post, point, self.strategy, self.content)
+        unrelated = copy.deepcopy(self.fixture["demo-014"])
+        target_text = unrelated["variants"][0]["text"]
+        detail = next(
+            post["content"][index:index + 6]
+            for index in range(len(post["content"]) - 5)
+            if post["content"][index:index + 6] not in target_text
+        )
+        unrelated["variants"][0]["addressed_detail"] = detail
+        unrelated["variants"][0]["used_evidence"] = [detail]
+        with self.assertRaisesRegex(CommentGenerationError, "reflected in the comment text"):
+            validate_result(unrelated, post, point, self.strategy, self.content)
 
     def test_content_openai_request_and_cache_key(self):
         post = self.by_id["demo-014"]
@@ -137,7 +226,8 @@ class CommentGeneratorTest(unittest.TestCase):
         self.assertEqual(result["point_id"], point["id"])
         request = mocked.call_args.args[0]
         request_payload = json.loads(request.data.decode("utf-8"))
-        self.assertIn("不像广告或 AI 总结", request_payload["messages"][0]["content"])
+        self.assertIn("你是小红书评论区里一位真实家长", request_payload["messages"][0]["content"])
+        self.assertIn("【风格示范】", request_payload["messages"][0]["content"])
         self.assertNotIn("test-key", request.data.decode("utf-8"))
         first = content_cache_key(post, point, "m1", self.content)
         self.assertNotEqual(first, content_cache_key(post, point, "m2", self.content))

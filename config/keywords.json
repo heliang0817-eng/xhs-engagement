@@ -1,41 +1,197 @@
 {
-  "version": 5,
-  "scoring_version": "priority-v5",
-  "required_terms": ["牛津树", "牛津阅读树", "Oxford Reading Tree"],
-  "required_word_terms": ["ORT"],
-  "help_terms": ["求助", "怎么办", "不跟读", "不开口", "读不下去", "刷不动", "发音", "纠音", "抗拒", "坚持不下去", "不会读", "卡住", "求建议", "请问"],
-  "explicit_help_terms": ["求助", "怎么办", "求建议", "请问", "有没有办法", "如何"],
-  "question_markers": ["?", "？", "怎么", "如何"],
-  "commercial_exclude_terms": ["团购", "转让", "闲置", "卖书", "代理", "加微信", "课程顾问", "价格表"],
-  "resolved_terms": ["已解决", "谢谢大家"],
+  "version": 7,
+  "scoring_version": "priority-v6",
+  "required_terms": [
+    "牛津树",
+    "牛津阅读树",
+    "Oxford Reading Tree"
+  ],
+  "required_word_terms": [
+    "ORT"
+  ],
+  "noise_terms": [
+    "fgo",
+    "FGO",
+    "期中考试",
+    "五星",
+    "打过",
+    "自动打"
+  ],
+  "decision_terms": [
+    "纠结",
+    "犹豫",
+    "要不要",
+    "选哪个",
+    "选哪本",
+    "该不该"
+  ],
+  "share_terms": [
+    "读法",
+    "方法",
+    "经验",
+    "秘诀",
+    "逆袭",
+    "步骤",
+    "顺序",
+    "示范",
+    "小抄",
+    "科普",
+    "攻略",
+    "心得",
+    "亲测"
+  ],
+  "ask_terms": [
+    "出给我",
+    "求资源",
+    "求音频",
+    "求链接",
+    "求分享"
+  ],
+  "help_terms": [
+    "求助",
+    "怎么办",
+    "不跟读",
+    "不开口",
+    "读不下去",
+    "刷不动",
+    "发音",
+    "纠音",
+    "抗拒",
+    "坚持不下去",
+    "不会读",
+    "卡住",
+    "求建议",
+    "请问"
+  ],
+  "explicit_help_terms": [
+    "求助",
+    "怎么办",
+    "求建议",
+    "请问",
+    "有没有办法",
+    "如何"
+  ],
+  "question_markers": [
+    "?",
+    "？",
+    "怎么",
+    "如何"
+  ],
+  "commercial_exclude_terms": [
+    "团购",
+    "转让",
+    "卖书",
+    "代理",
+    "加微信",
+    "课程顾问",
+    "价格表"
+  ],
+  "weak_commercial_terms": [
+    "闲置",
+    "收闲置",
+    "出闲置"
+  ],
+  "commercial_context_terms": [
+    "出售",
+    "转让",
+    "卖",
+    "价格",
+    "私信",
+    "联系",
+    "加微信",
+    "多少钱",
+    "出闲置"
+  ],
+  "resolved_terms": [
+    "已解决",
+    "谢谢大家"
+  ],
   "reopened_patterns": [
     "(?:又|再次|还是|重新)[^。！？!?]{0,16}(?:不跟读|不开口|不会读|读不下去|刷不动|抗拒|卡住|反复)"
   ],
   "window_days": 30,
   "timezone": "Asia/Shanghai",
   "history_days": 60,
-  "target_age_range": [3, 10],
+  "target_age_range": [
+    3,
+    10
+  ],
   "target_age_range_verified": false,
   "supported_book_levels": [],
-  "target_reading_scenes": ["english_reading", "graded_reading", "parent_child_reading"],
+  "target_reading_scenes": [
+    "english_reading",
+    "graded_reading",
+    "parent_child_reading"
+  ],
   "out_of_fit_band_cap": "C",
-  "target_terms": ["英语启蒙", "分级阅读", "亲子阅读"],
-  "context_terms": ["每页", "这一本", "这本", "这一级", "最近", "反复", "陪读", "每天", "坚持"],
+  "target_terms": [
+    "英语启蒙",
+    "分级阅读",
+    "亲子阅读"
+  ],
+  "context_terms": [
+    "每页",
+    "这一本",
+    "这本",
+    "这一级",
+    "最近",
+    "反复",
+    "陪读",
+    "每天",
+    "坚持"
+  ],
   "pain_rules": {
-    "pronunciation": ["发音", "纠音", "读不准"],
-    "follow_reading": ["不跟读", "不开口", "不会读"],
-    "persistence": ["抗拒", "坚持不下去", "读不下去", "刷不动", "卡住"]
+    "pronunciation": [
+      "发音",
+      "纠音",
+      "读不准"
+    ],
+    "follow_reading": [
+      "不跟读",
+      "不开口",
+      "不会读"
+    ],
+    "persistence": [
+      "抗拒",
+      "坚持不下去",
+      "读不下去",
+      "刷不动",
+      "卡住"
+    ]
   },
   "freshness_bands": [
-    {"max_days": 3, "points": 25},
-    {"max_days": 7, "points": 20},
-    {"max_days": 14, "points": 15},
-    {"max_days": 30, "points": 8}
+    {
+      "max_days": 3,
+      "points": 25
+    },
+    {
+      "max_days": 7,
+      "points": 20
+    },
+    {
+      "max_days": 14,
+      "points": 15
+    },
+    {
+      "max_days": 30,
+      "points": 8
+    }
   ],
-  "priority_bands": {"A": 70, "B": 50, "C": 0},
-  "same_author_batch_limit": 1,
+  "priority_bands": {
+    "A": 70,
+    "B": 50,
+    "C": 0
+  },
+  "same_author_batch_limit": 5,
   "duplicate_title_threshold": 0.75,
   "duplicate_content_threshold": 0.55,
   "primary_pain_soft_cap": 3,
-  "daily_review_limit": 8
+  "daily_review_limit": 40,
+  "title_noise_words": [
+    "牛津树",
+    "牛津阅读树",
+    "求助",
+    "怎么办",
+    "请问"
+  ]
 }

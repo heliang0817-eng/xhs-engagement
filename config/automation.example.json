@@ -1,0 +1,15 @@
+{
+  "version": "automation-v1",
+  "enabled": false,
+  "auto_submit": false,
+  "max_posts_per_run": 1,
+  "allowed_input_sources": ["collected", "imported"],
+  "allowed_content_sources": ["openai_compatible", "host_ai", "human_edited"],
+  "allowed_post_hosts": ["www.xiaohongshu.com", "xiaohongshu.com"],
+  "style_by_pain": {
+    "follow_reading": "breakdown",
+    "pronunciation": "breakdown",
+    "persistence": "resonance",
+    "general": "light_suggestion"
+  }
+}

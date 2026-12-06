@@ -16,7 +16,7 @@ jobs:
       - name: Run tests
         run: python3 -m unittest discover -s tests -v
       - name: Run synthetic dry-run only
-        run: python3 scripts/run_daily.py --sample
+        run: python3 scripts/run_daily.py --sample --date 2026-12-04 --semantic-mode file --content-mode file
       - name: Upload review and report
         uses: actions/upload-artifact@v4
         with:

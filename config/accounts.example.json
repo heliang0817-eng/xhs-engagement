@@ -1,5 +1,5 @@
 {
-  "mode": "single_account_manual_review",
+  "mode": "human_review_then_manual_click",
   "accounts": [
     {
       "id": "primary-example",
@@ -7,9 +7,20 @@
       "enabled": false,
       "daily_limit": 1,
       "health": "unknown",
+      "xhs_author_id": "",
       "cooldown_until": null,
       "storage_state": "secrets/xhs/primary-example.json"
+    },
+    {
+      "id": "secondary-example",
+      "label": "示例备用账号",
+      "enabled": false,
+      "daily_limit": 1,
+      "health": "unknown",
+      "xhs_author_id": "",
+      "cooldown_until": null,
+      "storage_state": "secrets/xhs/secondary-example.json"
     }
   ],
-  "rotation_policy": "manual_account_selection_after_human_review"
+  "rotation_policy": "least_recently_used_available_account_after_human_review"
 }

@@ -1,3 +1,5 @@
+"""Legacy standalone card utility; the daily draft flow no longer creates fallback cards."""
+
 import argparse
 from html import escape
 from pathlib import Path

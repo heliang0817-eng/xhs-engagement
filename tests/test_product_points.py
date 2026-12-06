@@ -1,4 +1,5 @@
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -6,7 +7,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from draft import verified_point
-from lib.state import load_json
+from lib.config import load_product_config
+from lib.state import load_json, save_json
 
 
 class ProductPointTest(unittest.TestCase):
@@ -42,6 +44,17 @@ class ProductPointTest(unittest.TestCase):
         self.assertIn("App Store 评价", point["text"])
         self.assertFalse(point["official_claims"])
         self.assertGreater(point["review_signals"]["mention_count"], 1)
+
+    def test_local_product_config_overrides_base_and_rejects_invalid_shape(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            save_json(root / "config/product_points.json", {"product_name": "基础产品", "points": [1]})
+            local = root / "config/product_points.local.json"
+            save_json(local, {"product_name": "本地产品"})
+            self.assertEqual(load_product_config(root), {"product_name": "本地产品", "points": [1]})
+            local.write_text("[]", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                load_product_config(root)
 
     def test_generation_requires_explicit_opt_in(self):
         self.assertEqual(verified_point(self.config), self.points[0]["text"])

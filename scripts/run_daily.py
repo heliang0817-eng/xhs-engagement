@@ -9,13 +9,29 @@ from discover import (
 )
 from comment_generator import resolve_comments
 from draft import make_drafts
+from lib.config import load_product_config
 from lib.state import append_jsonl, load_json, save_json
+from media_text import apply_media_results
 from report import render_report
 from review_queue import render_queue
 from send_adapter import get_adapter
+from send_state import load_sent_records
 from semantic import resolve_semantic
 
 ROOT = Path(__file__).resolve().parents[1]
+PROTECTED_FORCE_STATUSES = {
+    "approved", "sending", "submitting", "submitted_unverified",
+    "submission_unknown", "posted", "awaiting_manual_post", "send_failed",
+    "filled_not_posted", "rejected",
+}
+
+
+def apply_mode_defaults(args):
+    if args.semantic_mode == "file" and not args.semantic_file:
+        args.semantic_file = "data/semantic_results.sample.json"
+    if args.content_mode == "file" and not args.content_file:
+        args.content_file = "data/comment_results.sample.json"
+    return args
 
 
 def scoped_force_state(seen, decisions, run_date, force=False):
@@ -27,20 +43,53 @@ def scoped_force_state(seen, decisions, run_date, force=False):
     return seen - force_ids, {key: value for key, value in decisions.items() if key not in force_ids}, force_ids
 
 
+def force_replay_block(drafts_data, sent_records, run_date):
+    if any(record.get("batch_date", record.get("date")) == run_date for record in sent_records):
+        return "existing_send_records"
+    protected = [
+        item.get("status") for item in drafts_data.get("drafts", [])
+        if item.get("status") in PROTECTED_FORCE_STATUSES or item.get("last_send_result")
+    ]
+    return "existing_review_or_send_state" if protected else None
+
+
+def write_collection_failure(run_date, collection_metadata):
+    out = ROOT / "out"
+    discovered = {
+        "date": run_date, "selected": [], "review_queue": [], "rejected": [],
+        "semantic_metadata": {}, "collection_metadata": collection_metadata,
+    }
+    drafts_data = {"date": run_date, "drafts": [], "input_source": "collected", "content_metadata": {}}
+    save_json(out / f"{run_date}-discovered.json", discovered)
+    save_json(out / f"{run_date}-drafts.json", drafts_data)
+    review_path = out / f"{run_date}-review.md"
+    report_path = out / f"{run_date}-report.md"
+    review_path.write_text(render_queue(drafts_data), encoding="utf-8")
+    report_path.write_text(render_report(run_date, discovered, drafts_data), encoding="utf-8")
+    return review_path, report_path
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--sample", action="store_true")
     parser.add_argument("--input")
+    parser.add_argument("--collect", action="store_true", help="先用可选 Playwright 检索公开页面，再运行每日流程")
+    parser.add_argument("--collect-account", help="复用 xhs_auth.py 保存的登录态")
+    parser.add_argument("--collect-headless", action="store_true")
+    parser.add_argument("--query", action="append", help="覆盖默认检索词，可重复传入")
     parser.add_argument("--date", default=date.today().isoformat())
-    parser.add_argument("--mode", default="dry_run", choices=["dry_run", "manual", "browser"])
+    parser.add_argument("--mode", default="dry_run", choices=["dry_run"], help="每日流程只生成草稿；人工或浏览器发送统一使用 send_comments.py")
     parser.add_argument("--force", action="store_true", help="显式重跑已有日期；默认同一天只生成一个批次")
-    parser.add_argument("--semantic-mode", default="auto", choices=["off", "auto", "openai", "file"])
-    parser.add_argument("--semantic-file", default="data/semantic_results.sample.json", help="明确标注的合成语义 fixture，不是真实模型结果")
-    parser.add_argument("--content-mode", default="auto", choices=["off", "auto", "openai", "file"])
-    parser.add_argument("--content-file", default="data/comment_results.sample.json", help="明确标注的合成评论 fixture，不是真实模型结果")
-    args = parser.parse_args()
-    if not args.sample and not args.input:
-        parser.error("提供 --sample 或 --input；本工具不会伪造实时检索")
+    parser.add_argument("--semantic-mode", default="auto", choices=["off", "auto", "openai", "file", "host"])
+    parser.add_argument("--semantic-file", help="file 模式用合成 fixture；host 模式必须显式指定宿主 AI 输出")
+    parser.add_argument("--media-file", help="宿主 AI 媒体理解结果；未指定时读取 data/host_media.local.json（若存在）")
+    parser.add_argument("--content-mode", default="auto", choices=["off", "auto", "openai", "file", "host"])
+    parser.add_argument("--content-file", help="file 模式用合成 fixture；host 模式必须显式指定宿主 AI 输出")
+    args = apply_mode_defaults(parser.parse_args())
+    if not args.sample and not args.input and not args.collect:
+        parser.error("提供 --sample、--input 或 --collect；本工具不会伪造实时检索")
+    if args.collect and (args.sample or args.input):
+        parser.error("--collect 不能与 --sample / --input 同时使用")
     run_date = datetime.strptime(args.date, "%Y-%m-%d").date()
     input_path = "data/sample_posts.json" if args.sample else args.input
     run_dates_path = ROOT / "state/run_dates.json"
@@ -48,9 +97,35 @@ def main():
     if args.date in run_dates and not args.force:
         print(json.dumps({"date": args.date, "already_ran": True, "new_candidates": 0, "external_posted": 0}, ensure_ascii=False))
         return
+    existing_drafts = load_json(ROOT / "out" / f"{args.date}-drafts.json", {})
+    block = force_replay_block(existing_drafts, load_sent_records(ROOT), args.date)
+    if block:
+        raise SystemExit(f"禁止重新生成该批次：已有审核或发送状态（{block}）。请先按原状态完成处理，不要覆盖后重复发送。")
+    collection_metadata = None
+    if args.collect:
+        from xhs_collect import collect_posts
+        discovery_config = load_json(ROOT / "config/discovery.json", {})
+        if args.query:
+            queries = args.query
+        else:
+            queries = discovery_config.get("query_channels") or discovery_config.get("queries", [])
+        posts, collection_metadata = collect_posts(
+            discovery_config, queries, args.collect_account, args.collect_headless,
+        )
+        input_path = "data/collected_posts.json"
+        save_json(ROOT / input_path, posts)
+        save_json(ROOT / "data/collected_posts.meta.json", collection_metadata)
+        if not posts and collection_metadata.get("status") in {"blocked", "failed"}:
+            review_path, report_path = write_collection_failure(args.date, collection_metadata)
+            print(json.dumps({
+                "date": args.date, "collected": 0, "collection": collection_metadata,
+                "retryable": True, "review": str(review_path.relative_to(ROOT)),
+                "report": str(report_path.relative_to(ROOT)),
+            }, ensure_ascii=False))
+            raise SystemExit(2)
     keywords = load_json(ROOT / "config/keywords.json", {})
     strategy = load_json(ROOT / "config/strategy.json", {})
-    product_config = load_json(ROOT / "config/product_points.json", {})
+    product_config = load_product_config(ROOT)
     content_config = load_json(ROOT / "config/content_strategy.json", {})
     seen_path = ROOT / "state/seen_posts.json"
     history_path = ROOT / "state/post_history.json"
@@ -62,10 +137,13 @@ def main():
     if args.force:
         history = [item for item in history if item.get("first_seen") != args.date]
     posts = load_json(ROOT / input_path, [])
+    media_path = ROOT / (args.media_file or "data/host_media.local.json")
+    media_results = load_json(media_path, {}) if media_path.exists() else {}
+    posts, applied_media = apply_media_results(posts, media_results)
     prepared, pre_rejected = prefilter_posts(posts, keywords, seen_for_run, run_date, history, decisions_for_run)
     semantic_by_id, semantic_metadata = resolve_semantic(prepared, args.semantic_mode, args.semantic_file)
     semantic_metadata["skipped_before_semantic"] = (len(posts) if isinstance(posts, list) else 1) - len(prepared)
-    selected, later_rejected = discover_prepared(prepared, keywords, semantic_by_id)
+    selected, later_rejected = discover_prepared(prepared, keywords, semantic_by_id, semantic_metadata=semantic_metadata)
     all_non_selected = pre_rejected + later_rejected
     review_queue, rejected = split_review_items(all_non_selected)
     discovered = {
@@ -74,6 +152,8 @@ def main():
         "scoring_version": keywords.get("scoring_version"),
         "config_snapshot": keywords,
         "semantic_metadata": semantic_metadata,
+        "collection_metadata": collection_metadata,
+        "media_applied_count": len(applied_media),
         "selected": selected,
         "review_queue": review_queue,
         "rejected": rejected,
@@ -92,6 +172,7 @@ def main():
     )
     drafts_data = {
         "date": args.date, "drafts": drafts, "review_queue": review_queue,
+        "input_source": "sample" if args.sample else "collected" if args.collect else "imported",
         "content_metadata": content_metadata,
     }
     save_json(drafts_path, drafts_data)
@@ -126,7 +207,10 @@ def main():
         "mode": args.mode,
         "new_candidates": len(selected),
         "screening_review_queue": len(review_queue),
+        "collection_status": (collection_metadata or {}).get("status"),
+        "collected": (collection_metadata or {}).get("collected_count"),
         "drafts": len(drafts),
+        "media_applied_count": len(applied_media),
         "semantic_count": semantic_metadata.get("semantic_count", 0),
         "rule_fallback_count": semantic_metadata.get("fallback_count", len(posts)),
         "content_model_count": content_metadata.get("generated_count", 0),

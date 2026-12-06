@@ -1,6 +1,6 @@
 {
   "note": "合成 fixture 演示，不是真实模型调用或真实小红书数据",
-  "prompt_version": "semantic-v2",
+  "prompt_version": "semantic-v3",
   "skipped_before_semantic": 2,
   "review_queue_count": 0,
   "labels": [
