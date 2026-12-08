@@ -255,7 +255,14 @@ class UiPrototypeTest(unittest.TestCase):
                 self.assertEqual(payload["selected"][0]["id"], "p1")
                 self.assertEqual(payload["daily_external_post_limit"], 5)
         batch = run_payload()
-        self.assertIn(batch["date"], ("2026-12-06", "2026-12-05", "2026-12-04"))
+        latest_with_drafts = None
+        for path in sorted((ROOT / "out").glob("*-drafts.json"), reverse=True):
+            drafts_data = json.loads(path.read_text(encoding="utf-8"))
+            if drafts_data.get("drafts"):
+                latest_with_drafts = path.name[:10]
+                break
+        if latest_with_drafts:
+            self.assertEqual(batch["date"], latest_with_drafts)
         self.assertFalse(batch["synthetic"])
 
     def test_review_action_writes_real_batch_and_validates_requests(self):

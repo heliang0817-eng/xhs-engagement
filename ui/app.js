@@ -239,7 +239,8 @@ function postRows() {
 }
 function renderPosts() {
   if (!state.selectedPostId) state.selectedPostId = state.data.selected[0]?.id;
-  return `${heading('发现与理解','帖子与筛选','不只展示结论，也保留判断过程、原文证据和淘汰原因。','<button class="button secondary" data-soon="当前展示的是固定的合成演示批次">批次：2026-12-04⌄</button>')}
+  const isReal = !state.data.synthetic;
+  return `${heading('发现与理解','帖子与筛选','不只展示结论，也保留判断过程、原文证据和淘汰原因。',`<button class="button secondary" data-soon="${isReal ? '当前展示的是本机最新真实批次' : '当前展示的是固定的合成演示批次'}">批次：${esc(state.data.date || '—')}⌄</button>`)}
   <div class="filters"><label class="search"><input id="post-search" value="${esc(state.query)}" placeholder="搜索标题或正文" aria-label="搜索帖子"></label><select id="status-filter" aria-label="筛选状态"><option value="all">全部状态</option><option value="selected" ${state.filter==='selected'?'selected':''}>已入选</option><option value="manual_review" ${state.filter==='manual_review'?'selected':''}>待复核</option><option value="rejected" ${state.filter==='rejected'?'selected':''}>已排除</option></select><span class="metric-note" id="filter-count">${filteredPosts().length} 条结果</span></div>
   <div class="posts-layout"><section class="table-wrap"><table class="post-table"><thead><tr><th style="width:48%">帖子</th><th style="width:20%">筛选状态</th><th style="width:17%">优先级</th><th>分层</th></tr></thead><tbody id="post-rows">${postRows()}</tbody></table></section><div id="post-detail">${postDetail(currentPost())}</div></div>`;
 }
@@ -308,7 +309,7 @@ function renderRuns() {
     ['本机调度', ops.schedule?.installed ? '已安装' : '未安装', '仅本机预览，不自动安装', '设'],
   ];
   return `${heading('本机执行记录', '运行与日报', '查看每日任务状态、步骤结果和已生成报告。本页只读，执行请在终端完成。', '<span class="tag amber">只读 · 不触发运行</span>')}
-  <section class="metric-grid" aria-label="运行概况">${metricGrid(metrics, '运行概况')}</section>
+  ${metricGrid(metrics, '运行概况')}
   <div class="ops-grid">
     <section class="panel">
       <div class="panel-header"><div><h2>最近一次运行</h2><small>${esc(formatTime(last.started_at))} 开始 · ${esc(formatTime(last.finished_at))} 结束</small></div><span class="tag ${statusTone(status)}">${esc(status)}</span></div>
@@ -348,7 +349,7 @@ function renderAccounts() {
     ['全自动开关', automation.enabled ? '已启用' : '关闭', `auto_submit ${automation.auto_submit ? '已启用' : '关闭'}`, '设'],
   ];
   return `${heading('账号与发送状态', '账号与发送', '展示脱敏后的账号资格、额度与发送记录；添加账号、登记身份、启停与额度可在本页配置，登录态仍需本人扫码。', '<button class="button small" data-account-action="add">＋ 添加账号</button>')}
-  <section class="metric-grid" aria-label="账号概况">${metricGrid(metrics, '账号概况')}</section>
+  ${metricGrid(metrics, '账号概况')}
   <div class="ops-grid">
     <section class="panel">
       <div class="panel-header"><div><h2>账号池</h2><small>${esc(acc.date || '')} · 账号配置仅本机可见</small></div><span class="tag ${pool.mode === 'no_available_account' ? 'amber' : ''}">${esc(pool.mode || '—')}</span></div>
@@ -442,7 +443,7 @@ function renderDailyReport(report, actions) {
   const records = view.send_records || [];
   const queue = view.review_queue || [];
   return `<div class="report-page">${heading('每日总结', report.date, '由 discovered、drafts 与 sent_log 汇总；原始 Markdown 保留在附录。', actions)}
-  <section class="metric-grid" aria-label="日报概览">${metricGrid((view.kpis || []).map(item => [item.label, item.value, item.note, '▤']), '日报概览')}</section>
+  ${metricGrid((view.kpis || []).map(item => [item.label, item.value, item.note, '▤']), '日报概览')}
   <section class="panel report-panel">
     <div class="panel-header"><div><h2>处理流水线</h2><small>评分 ${esc(versions.scoring)} · 配置 ${esc(versions.config)} · 语义提示词 ${esc(versions.prompt)}</small></div><span class="tag neutral">确定性边界先于模型</span></div>
     <div class="pipeline-grid">${(view.pipeline || []).map(item => `<div class="pipeline-cell"><span>${esc(item.label)}</span><strong>${esc(item.value)}<small>${esc(item.suffix)}</small></strong><p>${esc(item.note)}</p></div>`).join('')}</div>
@@ -475,7 +476,7 @@ function renderReviewReport(report, actions) {
   const filter = state.reportFilter || 'all';
   const shown = filter === 'all' ? drafts : drafts.filter(item => item.status === filter);
   return `<div class="report-page">${heading('审稿队列', report.date, '逐条查看三个版本、原文证据与产品事实；批准和改写仍需在终端按现有流程执行。', actions)}
-  <section class="metric-grid" aria-label="审稿概览">${metricGrid((view.review_kpis || []).map(item => [item.label, item.value, item.note, '✓']), '审稿概览')}</section>
+  ${metricGrid((view.review_kpis || []).map(item => [item.label, item.value, item.note, '✓']), '审稿概览')}
   <section class="panel report-panel">
     <div class="panel-header"><div><h2>队列状态</h2><small>点击状态筛选草稿</small></div><span class="tag amber">${drafts.length} 条草稿</span></div>
     ${Object.keys(statusCounts).length > 1 ? `<div class="filter-row"><button class="chip ${filter === 'all' ? 'active' : ''}" data-report-filter="all">全部 ${drafts.length}</button>${Object.entries(statusCounts).map(([key,value]) => `<button class="chip ${filter === key ? 'active' : ''}" data-report-filter="${esc(key)}">${esc(reportLabels[key] || key)} ${value}</button>`).join('')}</div>` : `<div class="queue-summary">全部 ${drafts.length} 条草稿处于「${esc(reportLabels[Object.keys(statusCounts)[0]] || Object.keys(statusCounts)[0] || '未知')}」状态</div>`}
@@ -613,7 +614,7 @@ function renderSettings() {
     : `<button class="button small" data-settings-edit>编辑白名单字段</button>`;
   return `<div class="settings-page">${heading('当前生效配置', '设置', data.editable_note || '仅白名单字段可编辑；安全字段保持只读。', actions)}
   ${state.settingsEditing ? `<div class="notice"><strong>受控编辑模式</strong><p>仅 ${data.editable_count} 个白名单字段可修改。保存前自动备份，写回后运行全量测试；测试失败自动回滚。修改需重启 UI 服务后生效。</p></div>` : ''}
-  <section class="metric-grid" aria-label="设置概览">${metricGrid(metrics, '设置概览')}</section>
+  ${metricGrid(metrics, '设置概览')}
   <div class="settings-grid">${sections.map(section => {
     const autoBtn = section.id === 'automation'
       ? (data.auto_send_enabled
